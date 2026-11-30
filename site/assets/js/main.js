@@ -11,15 +11,6 @@ const CONFIG = {
   telefoneLink:    "+5500000000000",       // para o botão "ligar": +55 + DDD + número
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
-  nomeLocal:       "Sítio Pé na Jaca",
-  enderecoCompleto:"Av. Piranemas, 460 — Jardim Cidade / Parque Estoril",
-  cidadeUF:        "Nova Iguaçu - RJ",
-  // MAPA: deixe em branco para usar a cidade acima. Para apontar certinho,
-  // coloque o endereço (ou cidade) aqui. Ex.: "Av. Exemplo, 1000 - Bairro, Cidade - UF"
-  mapaQuery:       "Av. Piranemas 460, Parque Estoril, Nova Iguaçu - RJ",
-  // (opcional) Para precisão total: no Google Maps clique em Compartilhar >
-  // "Incorporar um mapa", copie só o endereço de dentro de src="..." e cole aqui.
-  mapaEmbedUrl:    "",
 
   // ===== RASTREAMENTO / PAINEL (SaaS) — preencha quando criar o Supabase =====
   // Cole aqui o "Project URL" e a "anon key" do seu projeto Supabase.
@@ -112,7 +103,7 @@ const CONFIG = {
     a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener");
   });
   $$("[data-field]").forEach(el => {
-    const map = { telefone: CONFIG.telefoneExibicao, email: CONFIG.email, instagram: CONFIG.instagram, cidade: CONFIG.cidadeUF, local: CONFIG.nomeLocal, endereco: CONFIG.enderecoCompleto };
+    const map = { telefone: CONFIG.telefoneExibicao, email: CONFIG.email, instagram: CONFIG.instagram };
     if (map[el.dataset.field] != null) el.textContent = map[el.dataset.field];
   });
 
@@ -374,16 +365,4 @@ const CONFIG = {
     });
   }
 
-  /* ---------- 12. Mapa de localização (Google Maps, sem API key) ---------- */
-  const mapFrame = $("[data-map]");
-  if (mapFrame) {
-    const rawQ = (CONFIG.mapaQuery || "").trim() || (CONFIG.cidadeUF || "").trim();
-    const isPlaceholder = !rawQ || /sua cidade/i.test(rawQ);
-    const q = isPlaceholder ? "Brasil" : rawQ;                 // enquanto não há endereço real, mostra o Brasil (mapa limpo)
-    const embed = (CONFIG.mapaEmbedUrl || "").trim()
-      || `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${isPlaceholder ? 4 : 14}&hl=pt-BR&output=embed`;
-    mapFrame.src = embed;
-    const dir = $(".js-map-dir");
-    if (dir) dir.setAttribute("href", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`);
-  }
 })();
