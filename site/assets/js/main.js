@@ -11,10 +11,12 @@ const CONFIG = {
   telefoneLink:    "+5500000000000",       // para o botão "ligar": +55 + DDD + número
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
-  cidadeUF:        "Sua Cidade / UF",
+  nomeLocal:       "Sítio Pé na Jaca",
+  enderecoCompleto:"Av. Piranemas, 460 — Jardim Cidade / Parque Estoril",
+  cidadeUF:        "Nova Iguaçu - RJ",
   // MAPA: deixe em branco para usar a cidade acima. Para apontar certinho,
   // coloque o endereço (ou cidade) aqui. Ex.: "Av. Exemplo, 1000 - Bairro, Cidade - UF"
-  mapaQuery:       "",
+  mapaQuery:       "Av. Piranemas 460, Parque Estoril, Nova Iguaçu - RJ",
   // (opcional) Para precisão total: no Google Maps clique em Compartilhar >
   // "Incorporar um mapa", copie só o endereço de dentro de src="..." e cole aqui.
   mapaEmbedUrl:    "",
@@ -110,7 +112,7 @@ const CONFIG = {
     a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener");
   });
   $$("[data-field]").forEach(el => {
-    const map = { telefone: CONFIG.telefoneExibicao, email: CONFIG.email, instagram: CONFIG.instagram, cidade: CONFIG.cidadeUF };
+    const map = { telefone: CONFIG.telefoneExibicao, email: CONFIG.email, instagram: CONFIG.instagram, cidade: CONFIG.cidadeUF, local: CONFIG.nomeLocal, endereco: CONFIG.enderecoCompleto };
     if (map[el.dataset.field] != null) el.textContent = map[el.dataset.field];
   });
 
