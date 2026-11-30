@@ -35,10 +35,19 @@ const CONFIG = {
   email:            "contato@acolhimentobrasil.com.br",
   instagram:        "acolhimentobrasil",    // sem o @
   cidadeUF:         "Sua Cidade / UF",
+  mapaQuery:        "",                      // endereço/cidade do mapa (vazio = usa a cidade acima)
+  mapaEmbedUrl:     "",                      // (opcional) link "Incorporar um mapa" do Google Maps
 };
 ```
 
 Troque os valores pelos reais, salve e recarregue a página. Pronto — o site inteiro se atualiza.
+
+### Mapa de localização
+Enquanto `mapaQuery` estiver vazio, o mapa mostra o Brasil. Para apontar no lugar certo, escreva a
+cidade ou o endereço em `mapaQuery` (ex.: `"Av. Exemplo, 1000 - Bairro, Cidade - UF"`). Para precisão
+total, no Google Maps clique em **Compartilhar → Incorporar um mapa**, copie só o endereço de dentro
+de `src="..."` e cole em `mapaEmbedUrl`. O botão "Traçar rota" também usa esses dados. O mapa usa o
+Google Maps embutido (não precisa de chave de API).
 
 ### Números da faixa de destaque
 Os números de "Anos de experiência / Vidas acolhidas / Profissionais" são ilustrativos.

@@ -321,6 +321,25 @@ section{position:relative}
 .hero-minor{display:inline-block;margin-top:14px;color:var(--slate);font-weight:500;font-size:.94rem;border-bottom:1px dashed var(--line-2);padding-bottom:1px;transition:color .2s,border-color .2s}
 .hero-minor:hover{color:var(--teal);border-color:var(--teal)}
 
+/* Mapa de localização */
+.map-band{margin-top:clamp(2.2rem,4vw,3.4rem)}
+.map-wrap{position:relative}
+.map-frame{border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--sh-lg);border:6px solid #fff;background:var(--bg-soft2)}
+.map-embed{display:block;width:100%;height:clamp(300px,40vw,440px);border:0}
+.map-card{position:absolute;left:20px;bottom:20px;max-width:330px;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:1.15em 1.25em;display:flex;flex-direction:column;gap:.6rem}
+.map-head{display:flex;align-items:center;gap:11px}
+.map-ic{width:42px;height:42px;border-radius:13px;background:var(--grad-teal);color:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--sh-teal)}
+.map-ic svg{width:22px;height:22px}
+.map-card strong{display:block;color:var(--deep);font-family:'Space Grotesk',sans-serif;font-size:1.02rem;line-height:1.2}
+.map-city{color:var(--slate);font-size:.92rem;font-weight:500}
+.map-note{font-size:.8rem;color:var(--muted);line-height:1.5;margin:0}
+.map-card .btn{margin-top:.2rem}
+@media (max-width:640px){
+  .map-frame{border-width:4px}
+  .map-embed{height:280px}
+  .map-card{position:static;max-width:none;margin-top:12px;box-shadow:var(--sh-sm)}
+}
+
 /* ---------- RODAPÉ ---------- */
 .site-footer{background:var(--deep-900);color:#b6cdd6}
 .footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1.3fr;gap:40px;padding:clamp(3rem,5vw,4.2rem) 0 2.4rem}

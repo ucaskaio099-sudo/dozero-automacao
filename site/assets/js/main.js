@@ -12,6 +12,12 @@ const CONFIG = {
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
   cidadeUF:        "Sua Cidade / UF",
+  // MAPA: deixe em branco para usar a cidade acima. Para apontar certinho,
+  // coloque o endereço (ou cidade) aqui. Ex.: "Av. Exemplo, 1000 - Bairro, Cidade - UF"
+  mapaQuery:       "",
+  // (opcional) Para precisão total: no Google Maps clique em Compartilhar >
+  // "Incorporar um mapa", copie só o endereço de dentro de src="..." e cole aqui.
+  mapaEmbedUrl:    "",
 };
 /* ▲▲▲ FIM DOS DADOS A TROCAR ▲▲▲ */
 
@@ -285,5 +291,18 @@ const CONFIG = {
       if (doc.hidden) cancelAnimationFrame(raf);
       else raf = requestAnimationFrame(draw);
     });
+  }
+
+  /* ---------- 12. Mapa de localização (Google Maps, sem API key) ---------- */
+  const mapFrame = $("[data-map]");
+  if (mapFrame) {
+    const rawQ = (CONFIG.mapaQuery || "").trim() || (CONFIG.cidadeUF || "").trim();
+    const isPlaceholder = !rawQ || /sua cidade/i.test(rawQ);
+    const q = isPlaceholder ? "Brasil" : rawQ;                 // enquanto não há endereço real, mostra o Brasil (mapa limpo)
+    const embed = (CONFIG.mapaEmbedUrl || "").trim()
+      || `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${isPlaceholder ? 4 : 14}&hl=pt-BR&output=embed`;
+    mapFrame.src = embed;
+    const dir = $(".js-map-dir");
+    if (dir) dir.setAttribute("href", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`);
   }
 })();
