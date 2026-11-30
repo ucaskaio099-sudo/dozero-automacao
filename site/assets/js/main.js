@@ -18,6 +18,14 @@ const CONFIG = {
   // (opcional) Para precisão total: no Google Maps clique em Compartilhar >
   // "Incorporar um mapa", copie só o endereço de dentro de src="..." e cole aqui.
   mapaEmbedUrl:    "",
+
+  // ===== RASTREAMENTO / PAINEL (SaaS) — preencha quando criar o Supabase =====
+  // Cole aqui o "Project URL" e a "anon key" do seu projeto Supabase.
+  // Enquanto estiverem vazios, o site funciona normal (sem salvar nada).
+  SUPABASE_URL:      "",
+  SUPABASE_ANON_KEY: "",
+  // (opcional) ID do Pixel do Meta. Vazio = não carrega o pixel.
+  metaPixelId:       "",
 };
 /* ▲▲▲ FIM DOS DADOS A TROCAR ▲▲▲ */
 
@@ -27,6 +35,64 @@ const CONFIG = {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $  = (s, c = doc) => c.querySelector(s);
   const $$ = (s, c = doc) => Array.from(c.querySelectorAll(s));
+
+  /* ---------- 0. Rastreamento (UTM + eventos + lead → Supabase) ---------- */
+  const SB_ON = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+  const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+
+  // Captura first-touch da sessão (primeira página): UTM, fbclid, referrer, origem.
+  const tracking = (() => {
+    let s; try { s = JSON.parse(sessionStorage.getItem("ab_track") || "null"); } catch (e) { s = null; }
+    if (!s) {
+      const p = new URLSearchParams(location.search);
+      s = {
+        session_id: (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (String(Date.now()) + Math.random().toString(16).slice(2)),
+        referrer: document.referrer || null,
+        landing_path: location.pathname + location.search,
+      };
+      UTM_KEYS.forEach(k => { const v = p.get(k); if (v) s[k] = v.slice(0, 120); });
+      const fb = p.get("fbclid"); if (fb) s.fbclid = fb.slice(0, 255);
+      try { sessionStorage.setItem("ab_track", JSON.stringify(s)); } catch (e) {}
+    }
+    return s;
+  })();
+
+  const utmFields = () => ({
+    utm_source: tracking.utm_source || null, utm_medium: tracking.utm_medium || null,
+    utm_campaign: tracking.utm_campaign || null, utm_content: tracking.utm_content || null,
+    utm_term: tracking.utm_term || null,
+  });
+
+  function sbInsert(table, row, opts) {
+    if (!SB_ON) return;
+    try {
+      fetch(`${CONFIG.SUPABASE_URL}/rest/v1/${table}`, {
+        method: "POST",
+        headers: {
+          "apikey": CONFIG.SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + CONFIG.SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal",
+        },
+        body: JSON.stringify(row),
+        keepalive: !!(opts && opts.keepalive),
+        mode: "cors",
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  const trackEvent = (type, funnel) => sbInsert("events", Object.assign({
+    type, funnel: funnel || null, path: location.pathname,
+    referrer: tracking.referrer, session_id: tracking.session_id,
+  }, utmFields()));
+
+  // Meta Pixel (opcional — só carrega se houver ID no CONFIG)
+  if (CONFIG.metaPixelId) {
+    !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s) }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+    try { window.fbq("init", CONFIG.metaPixelId); window.fbq("track", "PageView"); } catch (e) {}
+  }
+  const metaLead = () => { try { if (window.fbq) window.fbq("track", "Lead"); } catch (e) {} };
+
+  trackEvent("pageview");
 
   /* ---------- 1. Preenche contatos a partir do CONFIG ---------- */
   const waMsgDefault = "Olá! Gostaria de informações sobre o tratamento na Acolhimento Brasil.";
@@ -213,6 +279,7 @@ const CONFIG = {
       fm.hidden = !on;
       fm.classList.toggle("is-active", on);
     });
+    trackEvent("funnel_click", name);
   };
   funnelTabs.forEach(t => t.addEventListener("click", () => selectFunnel(t.dataset.funnel)));
   // botões do topo (hero) abrem o funil correspondente
@@ -244,6 +311,18 @@ const CONFIG = {
           `• Principal dúvida: ${f.duvida.value}\n` +
           (msg ? `• Mensagem: ${msg}\n` : "");
       }
+      // grava o lead no painel (com a campanha de origem) ANTES de abrir o WhatsApp
+      const campos = form.dataset.funnel === "internar"
+        ? { quem: f.quem.value, aceita: f.aceita.value, substancia: f.substancia.value }
+        : { duvida: f.duvida.value };
+      sbInsert("leads", Object.assign({
+        funnel: form.dataset.funnel, nome, telefone: tel, mensagem: msg || null, campos,
+        referrer: tracking.referrer, landing_path: tracking.landing_path,
+        session_id: tracking.session_id, user_agent: (navigator.userAgent || "").slice(0, 255),
+      }, utmFields()), { keepalive: true });
+      trackEvent("form_submit", form.dataset.funnel);
+      metaLead();
+
       window.open(waHref(texto), "_blank", "noopener");
     });
   });

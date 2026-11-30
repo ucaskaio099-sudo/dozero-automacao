@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · Acolhimento Brasil</title>
+<meta name="description" content="Painel de métricas da Acolhimento Brasil — Meta Ads, Site e Leads.">
+<meta name="theme-color" content="#0b4a63">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="assets/css/painel.css">
+</head>
+<body>
+
+<!-- ===== LOGIN (só aparece no modo real, quando não logado) ===== -->
+<div class="login" id="login" hidden>
+  <form class="login-card" id="login-form" novalidate>
+    <div class="login-brand">
+      <img src="assets/img/favicon.svg" alt="" width="46" height="46">
+      <div><strong>Acolhimento Brasil</strong><span>Painel de métricas</span></div>
+    </div>
+    <h1>Entrar</h1>
+    <label>E-mail<input type="email" name="email" autocomplete="username" placeholder="voce@exemplo.com" required></label>
+    <label>Senha<input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required></label>
+    <p class="login-err" id="login-err" hidden></p>
+    <button type="submit" class="btn btn-primary btn-block" id="login-btn">Entrar</button>
+    <p class="login-note">Acesso restrito ao proprietário e ao sócio.</p>
+  </form>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app" id="app" hidden>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="tb-brand">
+      <img src="assets/img/favicon.svg" alt="" width="34" height="34">
+      <div class="tb-title"><strong>Acolhimento Brasil</strong><span>Painel</span></div>
+    </div>
+    <div class="tb-right">
+      <span class="demo-badge" id="demo-badge" hidden>● Modo demonstração</span>
+      <div class="period" id="period" role="tablist" aria-label="Período">
+        <button data-days="7" role="tab">7 dias</button>
+        <button data-days="30" role="tab" class="active">30 dias</button>
+        <button data-days="90" role="tab">90 dias</button>
+        <button data-days="0" role="tab">Tudo</button>
+      </div>
+      <button class="icon-btn" id="refresh" title="Atualizar" aria-label="Atualizar">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 6V3L8 7l4 4V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-6z"/></svg>
+      </button>
+      <div class="user" id="user" hidden>
+        <span class="user-email" id="user-email"></span>
+        <button class="icon-btn" id="logout" title="Sair" aria-label="Sair">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 17v-2H4V9h6V7l5 5zM14 3a2 2 0 0 1 2 2v3h-2V5H6v14h8v-3h2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dash">
+    <div class="dash-head">
+      <h2>Visão geral do funil</h2>
+      <p id="period-label" class="muted">Últimos 30 dias</p>
+    </div>
+
+    <!-- KPIs -->
+    <section class="kpis" id="kpis" aria-label="Indicadores">
+      <article class="kpi"><span class="kpi-ic"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span><div><span class="kpi-val" id="kpi-visitas">—</span><span class="kpi-lbl">Visitas no site</span><span class="kpi-delta" id="kpi-visitas-d"></span></div></article>
+      <article class="kpi"><span class="kpi-ic"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.2 1.1 4.2 2.9 5.6L4 21l4.7-2.2c1 .3 2.1.4 3.3.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/></svg></span><div><span class="kpi-val" id="kpi-leads">—</span><span class="kpi-lbl">Leads (WhatsApp)</span><span class="kpi-delta" id="kpi-leads-d"></span></div></article>
+      <article class="kpi"><span class="kpi-ic"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M3.5 18.5 9 13l4 4 7.5-7.5L22 11l-9 9-4-4-4 4z"/><path fill="currentColor" d="M16 7h6v6h-2V9.4L16 13.4V10.6L18.6 8H16z"/></svg></span><div><span class="kpi-val" id="kpi-taxa">—</span><span class="kpi-lbl">Conversão visita → lead</span><span class="kpi-delta" id="kpi-taxa-d"></span></div></article>
+      <article class="kpi"><span class="kpi-ic"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm1 17.9V20h-2v-1.1a3.6 3.6 0 0 1-2.8-2.5l1.8-.7c.2.9 1 1.5 2 1.5s1.7-.5 1.7-1.2c0-.7-.6-1-2-1.4-1.6-.5-3.1-1-3.1-3 0-1.4 1-2.4 2.4-2.8V5h2v1.1a3.4 3.4 0 0 1 2.4 2.1l-1.8.8c-.2-.6-.8-1.1-1.6-1.1-.9 0-1.4.4-1.4 1 0 .7.7.9 2 1.3 1.5.5 3.1 1 3.1 3.1 0 1.5-1.1 2.5-2.6 2.9z"/></svg></span><div><span class="kpi-val" id="kpi-cpl">—</span><span class="kpi-lbl">Custo por lead (CPL)</span><span class="kpi-delta" id="kpi-cpl-note"></span></div></article>
+    </section>
+
+    <div class="grid-2">
+      <!-- Funil -->
+      <section class="card">
+        <h3>Funil de conversão</h3>
+        <div id="funnel" class="funnel"></div>
+      </section>
+      <!-- Donut leads por funil -->
+      <section class="card">
+        <h3>Leads por tipo de público</h3>
+        <div class="donut-wrap"><div id="donut"></div><div class="donut-legend" id="donut-legend"></div></div>
+      </section>
+    </div>
+
+    <!-- Série temporal -->
+    <section class="card">
+      <div class="card-head"><h3>Leads e visitas por dia</h3><div class="legend-inline"><span class="li li-leads">Leads</span><span class="li li-visitas">Visitas</span></div></div>
+      <div id="timeseries" class="timeseries"></div>
+    </section>
+
+    <div class="grid-2">
+      <!-- Ranking campanhas -->
+      <section class="card">
+        <h3>O que dá mais certo <span class="h-sub">· leads por campanha</span></h3>
+        <div id="ranking" class="ranking"></div>
+      </section>
+
+      <!-- Meta Ads reminder + gasto manual -->
+      <section class="card card-meta" id="meta-card">
+        <div class="meta-head">
+          <span class="meta-badge">⚠ Pendente</span>
+          <h3>Meta Ads — conectar depois</h3>
+        </div>
+        <p class="muted">Quando você trouxer o acesso da conta de anúncios (ou o CSV do Gerenciador), ligamos aqui o <strong>gasto, cliques e CPL por campanha</strong> — cruzando com os leads pela origem (UTM).</p>
+        <form class="spend-form" id="spend-form">
+          <p class="spend-title">Lançar gasto manualmente (opcional)</p>
+          <div class="spend-row">
+            <input type="date" name="dia" aria-label="Dia" required>
+            <input type="text" name="campaign" placeholder="Campanha (ex.: internacao-urgente)" aria-label="Campanha">
+            <input type="number" name="spend" step="0.01" min="0" placeholder="R$ gasto" aria-label="Gasto" required>
+            <button type="submit" class="btn btn-ghost">Salvar</button>
+          </div>
+          <p class="spend-msg" id="spend-msg" hidden></p>
+        </form>
+      </section>
+    </div>
+
+    <!-- Leads recentes -->
+    <section class="card">
+      <div class="card-head"><h3>Leads recebidos</h3><span class="muted" id="leads-count"></span></div>
+      <div class="table-wrap">
+        <table class="leads-table" id="leads-table">
+          <thead><tr><th>Quando</th><th>Nome</th><th>WhatsApp</th><th>Público</th><th>Campanha</th></tr></thead>
+          <tbody id="leads-body"></tbody>
+        </table>
+      </div>
+      <p class="muted small">Somente leitura — o atendimento acontece no WhatsApp.</p>
+    </section>
+
+    <footer class="dash-foot">
+      <span>Painel interno · Acolhimento Brasil</span>
+      <span id="foot-mode"></span>
+    </footer>
+  </main>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div></div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/painel.js" defer></script>
+</body>
+</html>
