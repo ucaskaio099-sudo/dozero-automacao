@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Acolhimento Brasil">
+  <defs>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14b8b8"/>
+      <stop offset="1" stop-color="#0b4a63"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 44c-11-7.2-18-13.2-18-21.4A9.6 9.6 0 0 1 24 18a9.6 9.6 0 0 1 18 4.6C42 30.8 35 36.8 24 44z" fill="url(#m)"/>
+  <path d="M21.2 16.4h5.6v5.2h5.2v5.6h-5.2v5.2h-5.6v-5.2H16v-5.6h5.2z" fill="#ffffff"/>
+</svg>
