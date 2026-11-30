@@ -193,29 +193,54 @@ const CONFIG = {
     if (d.open) faqItems.forEach(o => { if (o !== d) o.open = false; });
   }));
 
-  /* ---------- 9. Formulário → WhatsApp ---------- */
-  const form = $("#contact-form");
-  if (form) {
+  /* ---------- 9. Funis de contato (abas + envio → WhatsApp) ---------- */
+  const funnelForms = $$(".funnel-form");
+  const funnelTabs = $$(".fs-tab");
+  const selectFunnel = (name) => {
+    funnelTabs.forEach(t => {
+      const on = t.dataset.funnel === name;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", String(on));
+    });
+    funnelForms.forEach(fm => {
+      const on = fm.dataset.funnel === name;
+      fm.hidden = !on;
+      fm.classList.toggle("is-active", on);
+    });
+  };
+  funnelTabs.forEach(t => t.addEventListener("click", () => selectFunnel(t.dataset.funnel)));
+  // botões do topo (hero) abrem o funil correspondente
+  $$("[data-goto-funnel]").forEach(a => a.addEventListener("click", () => selectFunnel(a.dataset.gotoFunnel)));
+
+  funnelForms.forEach(form => {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const f = form.elements;
       const nome = (f.nome.value || "").trim();
       const tel  = (f.telefone.value || "").trim();
-      const para = f.para.value;
-      const msg  = (f.mensagem.value || "").trim();
-      if (!nome || !tel) {
-        (!nome ? f.nome : f.telefone).focus();
-        return;
+      const msg  = ((f.mensagem && f.mensagem.value) || "").trim();
+      if (!nome || !tel) { (!nome ? f.nome : f.telefone).focus(); return; }
+      let texto;
+      if (form.dataset.funnel === "internar") {
+        texto =
+          `🔴 [INTERNAÇÃO IMEDIATA] — Acolhimento Brasil\n\n` +
+          `• Nome: ${nome}\n` +
+          `• WhatsApp: ${tel}\n` +
+          `• Quem precisa: ${f.quem.value}\n` +
+          `• Aceita tratamento: ${f.aceita.value}\n` +
+          `• O que usa: ${f.substancia.value}\n` +
+          (msg ? `• Mensagem: ${msg}\n` : "");
+      } else {
+        texto =
+          `💬 [QUERO ENTENDER MELHOR] — Acolhimento Brasil\n\n` +
+          `• Nome: ${nome}\n` +
+          `• WhatsApp: ${tel}\n` +
+          `• Principal dúvida: ${f.duvida.value}\n` +
+          (msg ? `• Mensagem: ${msg}\n` : "");
       }
-      const texto =
-        `Olá, Acolhimento Brasil! Gostaria de uma avaliação gratuita.\n\n` +
-        `• Nome: ${nome}\n` +
-        `• Contato: ${tel}\n` +
-        `• Tratamento: ${para}\n` +
-        (msg ? `• Mensagem: ${msg}\n` : "");
       window.open(waHref(texto), "_blank", "noopener");
     });
-  }
+  });
 
   /* ---------- 10. Voltar ao topo ---------- */
   const toTop = $("#to-top");

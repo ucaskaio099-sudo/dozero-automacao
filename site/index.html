@@ -87,12 +87,15 @@
         </p>
 
         <div class="hero-actions reveal">
-          <a href="#" class="btn btn-whats btn-lg js-wa" data-wa-msg="Olá! Preciso de ajuda com dependência química/alcoolismo e gostaria de falar com a Acolhimento Brasil.">
+          <a href="#contato" class="btn btn-whats btn-lg" data-goto-funnel="internar">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 6.8 12.2l-.3.5.8 2.8-2.9-.8-.5.3A8 8 0 1 1 12 4zm-3.2 4.3c-.2 0-.5 0-.7.3-.2.3-.9.9-.9 2.1 0 1.3.9 2.5 1 2.6.2.2 1.8 2.8 4.4 3.8 2.2.8 2.6.7 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3l-1.5-.7c-.2-.1-.4-.1-.6.1l-.6.8c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2-1.2-.8-.7-1.3-1.5-1.4-1.7-.1-.3 0-.4.1-.5l.4-.5c.1-.2.1-.3.2-.5 0-.2 0-.3 0-.4l-.7-1.6c-.2-.5-.4-.4-.5-.4z"/></svg>
-            Falar agora no WhatsApp
+            Preciso internar agora
           </a>
-          <a href="#estrutura" class="btn btn-ghost btn-lg">Conheça a estrutura</a>
+          <a href="#contato" class="btn btn-ghost btn-lg" data-goto-funnel="duvidas">
+            Tenho dúvidas, quero entender
+          </a>
         </div>
+        <a href="#estrutura" class="hero-minor reveal">ou conheça a estrutura ↓</a>
 
         <ul class="hero-badges reveal">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/></svg> Sigilo absoluto</li>
@@ -469,31 +472,92 @@
       </div>
 
       <div class="contact-form-wrap reveal">
-        <form class="contact-form" id="contact-form" novalidate>
-          <h3>Solicite uma avaliação gratuita</h3>
-          <p class="form-sub">Preencha e envie — abriremos o WhatsApp com sua mensagem pronta.</p>
+        <p class="form-intro">Primeiro, nos diga seu momento — assim falamos com você da forma certa:</p>
+
+        <div class="form-switch" role="tablist" aria-label="Escolha o tipo de atendimento">
+          <button type="button" class="fs-tab is-active" role="tab" id="tab-internar" aria-selected="true" aria-controls="form-internar" data-funnel="internar">
+            <span class="fs-dot urgente"></span>
+            <span class="fs-txt"><strong>Preciso internar agora</strong><small>Atendimento imediato</small></span>
+          </button>
+          <button type="button" class="fs-tab" role="tab" id="tab-duvidas" aria-selected="false" aria-controls="form-duvidas" data-funnel="duvidas">
+            <span class="fs-dot info"></span>
+            <span class="fs-txt"><strong>Quero entender melhor</strong><small>Tirar dúvidas antes</small></span>
+          </button>
+        </div>
+
+        <!-- FUNIL A — INTERNAÇÃO IMEDIATA -->
+        <form class="contact-form funnel-form is-active" id="form-internar" data-funnel="internar" role="tabpanel" aria-labelledby="tab-internar" novalidate>
+          <h3>Vamos ajudar agora</h3>
+          <p class="form-sub">Preencha e envie — abriremos o WhatsApp com sua mensagem pronta. Plantão 24h, com total sigilo.</p>
 
           <label>Seu nome
             <input type="text" name="nome" autocomplete="name" placeholder="Como podemos te chamar?" required>
           </label>
-          <label>WhatsApp / Telefone
+          <label>Seu WhatsApp
             <input type="tel" name="telefone" autocomplete="tel" placeholder="(00) 0 0000-0000" required>
           </label>
-          <label>Para quem é o tratamento?
-            <select name="para">
-              <option value="Para mim">Para mim</option>
-              <option value="Para um familiar">Para um familiar</option>
-              <option value="Para um amigo">Para um amigo</option>
-              <option value="Outro">Outro</option>
+          <label>Quem precisa de internação?
+            <select name="quem">
+              <option>Um familiar</option>
+              <option>Eu mesmo(a)</option>
+              <option>Um amigo</option>
+              <option>Outro</option>
             </select>
           </label>
-          <label>Mensagem
-            <textarea name="mensagem" rows="3" placeholder="Conte um pouco da situação (opcional)"></textarea>
+          <label>A pessoa aceita o tratamento?
+            <select name="aceita">
+              <option>Sim, aceita</option>
+              <option>Não aceita</option>
+              <option>Não sei dizer</option>
+            </select>
+          </label>
+          <label>O que a pessoa usa? <span class="opt">(opcional)</span>
+            <select name="substancia">
+              <option>Prefiro falar no WhatsApp</option>
+              <option>Álcool</option>
+              <option>Drogas</option>
+              <option>Álcool e drogas</option>
+            </select>
+          </label>
+          <label>Mensagem <span class="opt">(opcional)</span>
+            <textarea name="mensagem" rows="2" placeholder="Conte um pouco da situação"></textarea>
           </label>
 
           <button type="submit" class="btn btn-whats btn-lg btn-block">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2z"/></svg>
-            Enviar pelo WhatsApp
+            Falar agora com um acolhedor
+          </button>
+          <p class="form-legal">Ao enviar, você concorda em ser contatado pela nossa equipe. Seus dados são tratados com sigilo e não são compartilhados. <abbr title="Lei Geral de Proteção de Dados">LGPD</abbr>.</p>
+        </form>
+
+        <!-- FUNIL B — ENTENDER MELHOR -->
+        <form class="contact-form funnel-form" id="form-duvidas" data-funnel="duvidas" role="tabpanel" aria-labelledby="tab-duvidas" novalidate hidden>
+          <h3>Tire suas dúvidas, sem compromisso</h3>
+          <p class="form-sub">Sem pressa e sem compromisso. A gente explica tudo com calma pelo WhatsApp.</p>
+
+          <label>Seu nome
+            <input type="text" name="nome" autocomplete="name" placeholder="Como podemos te chamar?" required>
+          </label>
+          <label>Seu WhatsApp
+            <input type="tel" name="telefone" autocomplete="tel" placeholder="(00) 0 0000-0000" required>
+          </label>
+          <label>Qual a sua principal dúvida?
+            <select name="duvida">
+              <option>Como funciona a internação</option>
+              <option>Valores e condições</option>
+              <option>Internação voluntária × involuntária</option>
+              <option>Tempo de tratamento</option>
+              <option>Visitas e contato com a família</option>
+              <option>Outra</option>
+            </select>
+          </label>
+          <label>Mensagem <span class="opt">(opcional)</span>
+            <textarea name="mensagem" rows="2" placeholder="Escreva aqui a sua dúvida"></textarea>
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2z"/></svg>
+            Tirar minhas dúvidas pelo WhatsApp
           </button>
           <p class="form-legal">Ao enviar, você concorda em ser contatado pela nossa equipe. Seus dados são tratados com sigilo e não são compartilhados. <abbr title="Lei Geral de Proteção de Dados">LGPD</abbr>.</p>
         </form>
