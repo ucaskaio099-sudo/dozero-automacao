@@ -13,9 +13,9 @@ const CONFIG = {
   instagram:       "acolhimentobrasil",    // sem o @
 
   // ===== VÍDEO DE APRESENTAÇÃO (VSL) =====
-  // Cole o link do vídeo quando estiver pronto (YouTube, Vimeo ou arquivo .mp4).
-  // Vazio = o site mostra "Apresentação em vídeo · em breve".
-  vslUrl:          "",
+  // VSL motion 3D (85s) hospedada no próprio site. Para trocar por YouTube/Vimeo,
+  // cole o link aqui. Vazio = o site mostra "Apresentação em vídeo · em breve".
+  vslUrl:          "assets/video/vsl.mp4",
   vslFormato:      "16:9",                 // "16:9" (horizontal), "9:16" (vertical) ou "4:5"
 
   // ===== RASTREAMENTO / PAINEL (SaaS) — preencha quando criar o Supabase =====

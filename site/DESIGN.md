@@ -69,3 +69,7 @@ Sem glassmorphism e sem texto em gradiente.
 
 Durações 150 / 250 / 400ms, easing `cubic-bezier(.2,.7,.2,1)`. Entrada ao rolar sutil (16px).
 Nada bloqueia o clique. `prefers-reduced-motion` desliga animações.
+
+## VSL e unidade Sandes
+- **VSL** (`assets/video/vsl.mp4`): motion 3D na mesma direção "clínico épico" — títulos em caixa alta (Barlow Condensed), paleta teal/azul/ação, profundidade/3D, fotos e clipes reais. Rostos de acolhidos nunca identificáveis (clipe da confraternização recortado acima das pessoas).
+- **Sandes**: unidade irmã apresentada na mesma linguagem; só informações e imagens aproveitáveis do folheto, sem contatos/endereço.

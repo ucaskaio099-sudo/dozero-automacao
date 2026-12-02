@@ -99,3 +99,12 @@ site/
 
 Navegação por teclado (formulário e fotos ampliadas com Esc e setas), foco visível, contraste
 verificado, respeita "reduzir movimento", fotos com carregamento sob demanda e versão leve no celular.
+
+## VSL — vídeo de apresentação (topo do site)
+- Arquivo: `assets/video/vsl.mp4` (motion 3D, ~85s, 1280×720, ~12 MB). Pôster: `assets/img/unidade/vsl-capa.jpg` (quadro do próprio vídeo).
+- Ligado pelo `CONFIG.vslUrl` em `assets/js/main.js`. Para trocar por YouTube/Vimeo depois, basta colar o link lá.
+- A narração não cita nome nem localização e termina convidando ao contato; usa fotos e vídeos reais da unidade (forno a lenha, prato, mesa de convívio) + elementos gráficos 3D, com música de fundo baixa.
+
+## Unidade Sandes (unidade irmã — cuidado ao idoso)
+- Seção `#sandes` (entre "Compromisso" e "Dúvidas"). Conteúdo e imagens extraídos do material do Sandes (sem a arte de IA e **sem** endereço, telefones ou nomes de contato, conforme regra do repositório).
+- Imagens em `assets/img/sandes/` (recortes do folheto — baixa resolução, usadas com tratamento). Substituir por fotos reais da unidade quando houver.
