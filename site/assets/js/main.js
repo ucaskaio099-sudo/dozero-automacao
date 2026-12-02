@@ -4,13 +4,19 @@
 
 /* ▼▼▼ TROQUE AQUI PELOS DADOS REAIS ▼▼▼
    Depois de editar este bloco, TODO o site (botões de WhatsApp,
-   telefone, e-mail, Instagram, cidade) é atualizado de uma vez. */
+   telefone, e-mail, Instagram e o vídeo) é atualizado de uma vez. */
 const CONFIG = {
   whatsapp:        "5500000000000",        // só números: 55 + DDD + número. Ex.: 5511999999999
   telefoneExibicao:"(00) 0 0000-0000",     // como o telefone aparece na tela
   telefoneLink:    "+5500000000000",       // para o botão "ligar": +55 + DDD + número
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
+
+  // ===== VÍDEO DE APRESENTAÇÃO (VSL) =====
+  // Cole o link do vídeo quando estiver pronto (YouTube, Vimeo ou arquivo .mp4).
+  // Vazio = o site mostra "Apresentação em vídeo · em breve".
+  vslUrl:          "",
+  vslFormato:      "16:9",                 // "16:9" (horizontal), "9:16" (vertical) ou "4:5"
 
   // ===== RASTREAMENTO / PAINEL (SaaS) — preencha quando criar o Supabase =====
   // Cole aqui o "Project URL" e a "anon key" do seu projeto Supabase.
@@ -87,7 +93,7 @@ const CONFIG = {
 
   trackEvent("pageview");
 
-  /* ---------- 1. Preenche contatos a partir do CONFIG ---------- */
+  /* ---------- 1. Contatos a partir do CONFIG ---------- */
   const waMsgDefault = "Olá! Gostaria de informações sobre o tratamento na Acolhimento Brasil.";
   const waHref = (msg) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
 
@@ -106,188 +112,177 @@ const CONFIG = {
     const map = { telefone: CONFIG.telefoneExibicao, email: CONFIG.email, instagram: CONFIG.instagram };
     if (map[el.dataset.field] != null) el.textContent = map[el.dataset.field];
   });
-
   const yearEl = $("#year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  /* ---------- 2. Cabeçalho: sombra ao rolar + scrollspy ---------- */
-  const header = $(".site-header");
-  const navLinks = $$(".main-nav a");
-  const sections = navLinks.map(a => doc.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
+  /* ---------- 2. Cabeçalho, menu e voltar ao topo ---------- */
+  const hdr = $("#topo"), nav = $("#nav"), burger = $("#burger"), totop = $("#totop");
+  const navLinks = $$("a[href^='#']", nav);
+  const spySections = navLinks.map(a => doc.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
 
   const onScroll = () => {
     const y = window.scrollY;
-    header.classList.toggle("scrolled", y > 20);
-    $("#to-top").classList.toggle("show", y > 600);
-    let current = "";
+    hdr.classList.toggle("solid", y > 24 || nav.classList.contains("open"));
+    totop.classList.toggle("show", y > 900);
+    let cur = "";
     const mid = y + window.innerHeight * 0.35;
-    sections.forEach(sec => { if (sec.offsetTop <= mid) current = sec.id; });
-    navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + current));
+    spySections.forEach(sec => { if (sec.offsetTop <= mid) cur = sec.id; });
+    navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur));
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  /* ---------- 3. Menu mobile ---------- */
-  const toggle = $("#nav-toggle");
-  const nav = $("#main-nav");
-  if (toggle && nav) {
-    const closeNav = () => { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); };
-    toggle.addEventListener("click", () => {
-      const open = nav.classList.toggle("open");
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
-    });
-    nav.querySelectorAll("a").forEach(a => a.addEventListener("click", closeNav));
+  function closeNav() {
+    if (!nav.classList.contains("open")) return;
+    nav.classList.remove("open");
+    burger.setAttribute("aria-expanded", "false");
+    burger.setAttribute("aria-label", "Abrir menu");
+    onScroll();
   }
+  burger.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+    onScroll();
+  });
+  navLinks.forEach(a => a.addEventListener("click", closeNav));
+  doc.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nav.classList.contains("open")) { closeNav(); burger.focus(); }
+  });
+  totop.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    const brand = $(".brand", hdr); if (brand) brand.focus({ preventScroll: true });
+  });
 
-  /* ---------- 4. Reveal ao rolar ---------- */
+  /* ---------- 3. Entrada ao rolar ---------- */
   const reveals = $$(".reveal");
   if ("IntersectionObserver" in window && !reduceMotion) {
-    const io = new IntersectionObserver((entries, obs) => {
+    const io = new IntersectionObserver((entries) => {
       entries.forEach(e => {
-        if (e.isIntersecting) {
-          const sibs = $$(".reveal", e.target.parentElement);
-          const i = sibs.indexOf(e.target);
-          e.target.style.transitionDelay = Math.min(i, 6) * 70 + "ms";
-          e.target.classList.add("in");
-          obs.unobserve(e.target);
-        }
+        if (!e.isIntersecting) return;
+        const sibs = $$(".reveal", e.target.parentElement);
+        e.target.style.transitionDelay = Math.min(sibs.indexOf(e.target), 5) * 60 + "ms";
+        e.target.classList.add("in");
+        io.unobserve(e.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    }, { threshold: 0.1, rootMargin: "0px 0px -6% 0px" });
     reveals.forEach(el => io.observe(el));
   } else {
     reveals.forEach(el => el.classList.add("in"));
   }
 
-  /* ---------- 5. Contadores ---------- */
-  const counters = $$(".stat-num[data-count]");
-  const animateCount = (el) => {
-    const target = parseFloat(el.dataset.count);
-    const suffix = el.dataset.suffix || "";
-    const dur = 1500; const t0 = performance.now();
-    const step = (t) => {
-      const p = Math.min((t - t0) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(target * eased).toLocaleString("pt-BR") + suffix;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  };
-  if ("IntersectionObserver" in window && !reduceMotion && counters.length) {
-    const cio = new IntersectionObserver((entries, obs) => {
-      entries.forEach(e => { if (e.isIntersecting) { animateCount(e.target); obs.unobserve(e.target); } });
-    }, { threshold: 0.5 });
-    counters.forEach(c => cio.observe(c));
-  } else {
-    counters.forEach(c => c.textContent = parseFloat(c.dataset.count).toLocaleString("pt-BR") + (c.dataset.suffix || ""));
+  /* ---------- 4. VSL (vídeo de apresentação) ---------- */
+  const vsl = $("#vsl"), vslBtn = $("#vsl-play"), vslMsg = $("#vsl-msg");
+  const vslUrl = (CONFIG.vslUrl || "").trim();
+  vsl.dataset.format = ["16:9", "9:16", "4:5"].includes(CONFIG.vslFormato) ? CONFIG.vslFormato : "16:9";
+  if (vslUrl) vsl.classList.add("has-video");
+  else vslBtn.setAttribute("aria-label", "Apresentação em vídeo — em breve");
+
+  function embedFor(u) {
+    let m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    if (m) return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1` };
+    m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) return { kind: "iframe", src: `https://player.vimeo.com/video/${m[1]}?autoplay=1&title=0&byline=0&portrait=0` };
+    if (/\.(mp4|webm)(\?|#|$)/i.test(u)) return { kind: "video", src: u };
+    return { kind: "iframe", src: u };
   }
-
-  /* ---------- 6. Tilt 3D nos cards + parallax da cena do hero ---------- */
-  if (!reduceMotion && window.matchMedia("(hover:hover)").matches) {
-    $$(".card.tilt").forEach(card => {
-      let raf = null;
-      card.addEventListener("mousemove", (ev) => {
-        const r = card.getBoundingClientRect();
-        const px = (ev.clientX - r.left) / r.width - 0.5;
-        const py = (ev.clientY - r.top) / r.height - 0.5;
-        if (raf) cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => {
-          card.style.transform = `perspective(900px) rotateX(${-py * 7}deg) rotateY(${px * 9}deg) translateY(-6px)`;
-        });
-      });
-      card.addEventListener("mouseleave", () => { card.style.transform = ""; });
-    });
-
-    const scene = $(".tilt-scene");
-    const visual = $(".hero-visual");
-    if (scene && visual) {
-      let raf2 = null;
-      visual.addEventListener("mousemove", (ev) => {
-        const r = visual.getBoundingClientRect();
-        const px = (ev.clientX - r.left) / r.width - 0.5;
-        const py = (ev.clientY - r.top) / r.height - 0.5;
-        if (raf2) cancelAnimationFrame(raf2);
-        raf2 = requestAnimationFrame(() => {
-          scene.style.transform = `rotateX(${-py * 8}deg) rotateY(${px * 10}deg)`;
-        });
-      });
-      visual.addEventListener("mouseleave", () => { scene.style.transform = ""; });
+  let msgTimer = null;
+  vslBtn.addEventListener("click", () => {
+    if (vslUrl) {
+      const e = embedFor(vslUrl);
+      let el;
+      if (e.kind === "video") {
+        el = doc.createElement("video");
+        el.src = e.src; el.controls = true; el.autoplay = true; el.playsInline = true;
+      } else {
+        el = doc.createElement("iframe");
+        el.src = e.src; el.title = "Apresentação Acolhimento Brasil";
+        el.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; el.allowFullscreen = true;
+      }
+      vsl.appendChild(el);
+      vsl.classList.add("is-playing");
+      vslBtn.hidden = true;
+      trackEvent("vsl_play");
+      el.focus();
+      return;
     }
-  }
+    vslMsg.textContent = "O vídeo está sendo finalizado. Enquanto isso, escolha abaixo como prefere começar ↓";
+    vslMsg.classList.add("show");
+    $$("#ctas-top .cta").forEach(b => { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => vslMsg.classList.remove("show"), 4500);
+  });
 
-  /* ---------- 7. Galeria + Lightbox ---------- */
-  const items = $$("#gallery .g-item");
-  const lb = $("#lightbox");
-  if (items.length && lb) {
-    const lbImg = $("#lb-img"), lbCap = $("#lb-cap");
-    const data = items.map(it => ({ src: it.dataset.src || it.querySelector("img").src, cap: it.dataset.cap || "" }));
-    let idx = 0;
-    // ícone de lupa em cada item
-    items.forEach((it, i) => {
-      const plus = doc.createElement("span");
-      plus.className = "plus";
-      plus.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#0b4a63" d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>';
-      it.appendChild(plus);
-      it.setAttribute("role", "button");
-      it.setAttribute("tabindex", "0");
-      it.setAttribute("aria-label", "Ampliar: " + (it.dataset.cap || ""));
-      const open = () => show(i);
-      it.addEventListener("click", open);
-      it.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-    });
-    const render = () => { lbImg.src = data[idx].src; lbImg.alt = data[idx].cap; lbCap.textContent = data[idx].cap; };
-    const show = (i) => { idx = (i + data.length) % data.length; render(); lb.classList.add("open"); lb.setAttribute("aria-hidden", "false"); doc.body.style.overflow = "hidden"; };
-    const hide = () => { lb.classList.remove("open"); lb.setAttribute("aria-hidden", "true"); doc.body.style.overflow = ""; };
-    const next = () => show(idx + 1);
-    const prev = () => show(idx - 1);
-    $(".lb-close", lb).addEventListener("click", hide);
-    $(".lb-next", lb).addEventListener("click", next);
-    $(".lb-prev", lb).addEventListener("click", prev);
-    lb.addEventListener("click", (e) => { if (e.target === lb) hide(); });
-    doc.addEventListener("keydown", (e) => {
-      if (!lb.classList.contains("open")) return;
-      if (e.key === "Escape") hide();
-      else if (e.key === "ArrowRight") next();
-      else if (e.key === "ArrowLeft") prev();
-    });
-  }
+  /* ---------- 5. Formulários dos 2 funis (diálogo) ---------- */
+  const dlg = $("#funil");
+  const fTabs = $$(".fs-tab", dlg), forms = $$(".funnel-form", dlg);
+  const fSwitch = $(".form-switch", dlg), fTitle = $("#funil-title");
+  const ok = $("#funil-ok"), okLink = $("#funil-ok-link");
+  const titles = { internar: "Vamos ajudar agora", duvidas: "Tire suas dúvidas, sem compromisso" };
+  let lastTrigger = null, current = "internar";
 
-  /* ---------- 8. FAQ (acordeão exclusivo) ---------- */
-  const faqItems = $$(".faq-item");
-  faqItems.forEach(d => d.addEventListener("toggle", () => {
-    if (d.open) faqItems.forEach(o => { if (o !== d) o.open = false; });
-  }));
-
-  /* ---------- 9. Funis de contato (abas + envio → WhatsApp) ---------- */
-  const funnelForms = $$(".funnel-form");
-  const funnelTabs = $$(".fs-tab");
-  const selectFunnel = (name) => {
-    funnelTabs.forEach(t => {
+  function selectFunnel(name, track) {
+    current = name;
+    fTabs.forEach(t => {
       const on = t.dataset.funnel === name;
       t.classList.toggle("is-active", on);
       t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
     });
-    funnelForms.forEach(fm => {
-      const on = fm.dataset.funnel === name;
-      fm.hidden = !on;
-      fm.classList.toggle("is-active", on);
-    });
-    trackEvent("funnel_click", name);
-  };
-  funnelTabs.forEach(t => t.addEventListener("click", () => selectFunnel(t.dataset.funnel)));
-  // botões do topo (hero) abrem o funil correspondente
-  $$("[data-goto-funnel]").forEach(a => a.addEventListener("click", () => selectFunnel(a.dataset.gotoFunnel)));
+    forms.forEach(f => { const on = f.dataset.funnel === name; f.hidden = !on; f.classList.toggle("is-active", on); });
+    fTitle.textContent = titles[name];
+    if (track) trackEvent("funnel_click", name);
+  }
+  function openFunnel(name, trigger) {
+    lastTrigger = trigger || doc.activeElement;
+    ok.hidden = true; fSwitch.hidden = false;
+    forms.forEach(f => { const er = $(".f-err", f); er.hidden = true; });
+    selectFunnel(name, true);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    doc.body.style.overflow = "hidden";
+    mbarSync();
+    const first = $(`#form-${name} input[name="nome"]`);
+    if (first && window.matchMedia("(pointer: fine)").matches) first.focus();
+  }
+  function closeFunnel() { if (dlg.open) dlg.close(); }
+  dlg.addEventListener("close", () => {
+    doc.body.style.overflow = "";
+    mbarSync();
+    if (lastTrigger && lastTrigger.isConnected && lastTrigger.focus) lastTrigger.focus();
+  });
+  $("#funil-x").addEventListener("click", closeFunnel);
+  $("#funil-ok-close").addEventListener("click", closeFunnel);
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeFunnel(); });
+  fTabs.forEach(t => t.addEventListener("click", () => selectFunnel(t.dataset.funnel, true)));
+  fSwitch.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const i = fTabs.findIndex(t => t.dataset.funnel === current);
+    const next = fTabs[(i + (e.key === "ArrowRight" ? 1 : -1) + fTabs.length) % fTabs.length];
+    selectFunnel(next.dataset.funnel, true); next.focus();
+  });
+  $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => { closeNav(); openFunnel(b.dataset.openFunnel, b); }));
 
-  funnelForms.forEach(form => {
+  forms.forEach(form => {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const f = form.elements;
+      const f = form.elements, err = $(".f-err", form);
       const nome = (f.nome.value || "").trim();
       const tel  = (f.telefone.value || "").trim();
       const msg  = ((f.mensagem && f.mensagem.value) || "").trim();
-      if (!nome || !tel) { (!nome ? f.nome : f.telefone).focus(); return; }
+      [f.nome, f.telefone].forEach(i => i.removeAttribute("aria-invalid"));
+      if (!nome || tel.replace(/\D/g, "").length < 10) {
+        const bad = !nome ? f.nome : f.telefone;
+        bad.setAttribute("aria-invalid", "true");
+        err.textContent = !nome ? "Escreva seu nome para continuarmos." : "Confira o WhatsApp com DDD (ex.: 21 9 9999-9999).";
+        err.hidden = false;
+        bad.focus();
+        return;
+      }
+      err.hidden = true;
+      const funnel = form.dataset.funnel;
       let texto;
-      if (form.dataset.funnel === "internar") {
+      if (funnel === "internar") {
         texto =
           `🔴 [INTERNAÇÃO IMEDIATA] — Acolhimento Brasil\n\n` +
           `• Nome: ${nome}\n` +
@@ -305,64 +300,131 @@ const CONFIG = {
           (msg ? `• Mensagem: ${msg}\n` : "");
       }
       // grava o lead no painel (com a campanha de origem) ANTES de abrir o WhatsApp
-      const campos = form.dataset.funnel === "internar"
+      const campos = funnel === "internar"
         ? { quem: f.quem.value, aceita: f.aceita.value, substancia: f.substancia.value }
         : { duvida: f.duvida.value };
       sbInsert("leads", Object.assign({
-        funnel: form.dataset.funnel, nome, telefone: tel, mensagem: msg || null, campos,
+        funnel, nome, telefone: tel, mensagem: msg || null, campos,
         referrer: tracking.referrer, landing_path: tracking.landing_path,
         session_id: tracking.session_id, user_agent: (navigator.userAgent || "").slice(0, 255),
       }, utmFields()), { keepalive: true });
-      trackEvent("form_submit", form.dataset.funnel);
+      trackEvent("form_submit", funnel);
       metaLead();
 
-      window.open(waHref(texto), "_blank", "noopener");
+      const href = waHref(texto);
+      window.open(href, "_blank", "noopener");
+
+      // confirmação dentro do diálogo
+      okLink.setAttribute("href", href); okLink.setAttribute("target", "_blank"); okLink.setAttribute("rel", "noopener");
+      forms.forEach(x => { x.hidden = true; }); fSwitch.hidden = true; ok.hidden = false;
+      fTitle.textContent = "Recebemos o seu contato";
+      form.reset();
+      $("#funil-ok-close").focus();
     });
   });
 
-  /* ---------- 10. Voltar ao topo ---------- */
-  const toTop = $("#to-top");
-  if (toTop) toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
-
-  /* ---------- 11. Partículas suaves no hero ---------- */
-  const canvas = $("#particles");
-  if (canvas && !reduceMotion && window.innerWidth > 640) {
-    const ctx = canvas.getContext("2d");
-    let w, h, parts, raf;
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
-    const resize = () => {
-      const host = canvas.parentElement;
-      w = host.offsetWidth; h = host.offsetHeight;
-      canvas.width = w * DPR; canvas.height = h * DPR;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      const count = Math.min(46, Math.floor(w / 26));
-      parts = Array.from({ length: count }, () => ({
-        x: Math.random() * w, y: Math.random() * h,
-        r: Math.random() * 2.2 + 0.6,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: -(Math.random() * 0.4 + 0.12),
-        a: Math.random() * 0.5 + 0.15,
-      }));
-    };
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(14,165,165,${p.a})`;
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    resize(); draw();
-    window.addEventListener("resize", resize);
-    doc.addEventListener("visibilitychange", () => {
-      if (doc.hidden) cancelAnimationFrame(raf);
-      else raf = requestAnimationFrame(draw);
+  /* ---------- 6. Barra fixa (celular) ---------- */
+  const mbar = $("#mbar"), topCtas = $("#ctas-top"), finalCtas = $("#ctas-final");
+  let topVisible = true, finalVisible = false;
+  function mbarSync() {
+    const show = !topVisible && !finalVisible && !dlg.open;
+    mbar.classList.toggle("show", show);
+    mbar.setAttribute("aria-hidden", String(!show));
+    $$("button", mbar).forEach(b => { b.tabIndex = show ? 0 : -1; });
+  }
+  if ("IntersectionObserver" in window) {
+    const mio = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.target === topCtas) topVisible = e.isIntersecting;
+        if (e.target === finalCtas) finalVisible = e.isIntersecting;
+      });
+      mbarSync();
     });
+    mio.observe(topCtas); mio.observe(finalCtas);
   }
 
+  /* ---------- 7. Galeria: abas + foto ampliada ---------- */
+  const gTabs = $$(".tabs [role='tab']");
+  function activateGal(tab) {
+    gTabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = doc.getElementById(t.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !on;
+    });
+  }
+  gTabs.forEach(t => t.addEventListener("click", () => activateGal(t)));
+  const tabsBar = $(".tabs");
+  if (tabsBar) tabsBar.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const i = gTabs.findIndex(t => t.getAttribute("aria-selected") === "true");
+    const next = gTabs[(i + (e.key === "ArrowRight" ? 1 : -1) + gTabs.length) % gTabs.length];
+    activateGal(next); next.focus();
+  });
+
+  const lb = $("#lb"), lbImg = $("#lb-img"), lbCap = $("#lb-cap");
+  let lbSet = [], lbIdx = 0, lbReturn = null;
+  const bigSrc = (img) => (img.getAttribute("src") || "").replace(/-640\.jpg$/, ".jpg");
+  function lbRender() {
+    const fig = lbSet[lbIdx], img = $("img", fig), cap = $("figcaption", fig);
+    lbImg.src = bigSrc(img); lbImg.alt = img.alt;
+    lbCap.textContent = cap ? cap.textContent : img.alt;
+  }
+  function lbOpen(set, i, from) {
+    lbSet = set; lbIdx = i; lbReturn = from;
+    lbRender(); lb.hidden = false; doc.body.style.overflow = "hidden";
+    $(".lb-x", lb).focus();
+  }
+  function lbClose() {
+    lb.hidden = true; doc.body.style.overflow = "";
+    if (lbReturn) lbReturn.focus();
+  }
+  const lbStep = (d) => { lbIdx = (lbIdx + d + lbSet.length) % lbSet.length; lbRender(); };
+  $$(".gal, .bento").forEach(group => {
+    const figs = $$("figure", group);
+    figs.forEach((fig, i) => {
+      const img = $("img", fig), cap = $("figcaption", fig);
+      fig.tabIndex = 0;
+      fig.setAttribute("role", "button");
+      fig.setAttribute("aria-label", "Ampliar foto: " + (cap ? cap.textContent : img.alt));
+      const open = () => lbOpen(figs, i, fig);
+      fig.addEventListener("click", open);
+      fig.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    });
+  });
+  $(".lb-x", lb).addEventListener("click", lbClose);
+  $(".lb-prev", lb).addEventListener("click", () => lbStep(-1));
+  $(".lb-next", lb).addEventListener("click", () => lbStep(1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) lbClose(); });
+  doc.addEventListener("keydown", (e) => {
+    if (lb.hidden) return;
+    if (e.key === "Escape") lbClose();
+    else if (e.key === "ArrowRight") lbStep(1);
+    else if (e.key === "ArrowLeft") lbStep(-1);
+    else if (e.key === "Tab") {
+      const els = $$("button", lb), i = els.indexOf(doc.activeElement);
+      e.preventDefault();
+      els[(i + (e.shiftKey ? -1 : 1) + els.length) % els.length].focus();
+    }
+  });
+
+  /* ---------- 8. Vídeo do forno: toca só quando aparece ---------- */
+  const fv = $("#food-video");
+  if (fv) {
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      fv.controls = true;
+    } else {
+      new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) fv.play().catch(() => { fv.controls = true; }); else fv.pause(); });
+      }, { threshold: 0.35 }).observe(fv);
+    }
+  }
+
+  /* ---------- 9. Dúvidas: abre uma por vez ---------- */
+  const faq = $$(".faq details");
+  faq.forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) faq.forEach(o => { if (o !== d) o.open = false; });
+  }));
 })();

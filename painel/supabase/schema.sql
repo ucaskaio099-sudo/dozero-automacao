@@ -34,7 +34,7 @@ create index if not exists leads_campaign_idx  on public.leads (utm_campaign);
 create table if not exists public.events (
   id            uuid primary key default gen_random_uuid(),
   created_at    timestamptz not null default now(),
-  type          text not null check (type in ('pageview','funnel_click','form_submit')),
+  type          text not null,
   funnel        text,
   utm_source    text,
   utm_medium    text,
@@ -45,6 +45,10 @@ create table if not exists public.events (
   referrer      text,
   session_id    text
 );
+-- tipos aceitos (recriado para valer também em bancos já existentes)
+alter table public.events drop constraint if exists events_type_check;
+alter table public.events add constraint events_type_check
+  check (type in ('pageview','funnel_click','form_submit','vsl_play'));
 create index if not exists events_created_idx on public.events (created_at desc);
 create index if not exists events_type_idx    on public.events (type);
 
