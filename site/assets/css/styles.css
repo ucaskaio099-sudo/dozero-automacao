@@ -484,3 +484,10 @@ h2{font-size:clamp(2.1rem,4.4vw,3.6rem);color:var(--deep)}
 @media (max-width:560px){
   .sandes-pillars{grid-template-columns:1fr}
 }
+
+/* ---------- Seções sem fotos (aguardando as fotos novas da unidade) ---------- */
+.split.split-solo,.fam.fam-solo{grid-template-columns:1fr;max-width:860px}
+.food.food-solo{grid-template-columns:minmax(240px,320px);justify-content:center}
+.sandes-hero.sandes-solo{grid-template-columns:1fr}
+.nature{justify-content:flex-start}
+

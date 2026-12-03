@@ -355,7 +355,7 @@ const CONFIG = {
     });
   }
   gTabs.forEach(t => t.addEventListener("click", () => activateGal(t)));
-  const tabsBar = $(".tabs");
+  const tabsBar = $(".tabs") || document.createElement("div");
   if (tabsBar) tabsBar.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
