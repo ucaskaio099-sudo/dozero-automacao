@@ -490,4 +490,4 @@ h2{font-size:clamp(2.1rem,4.4vw,3.6rem);color:var(--deep)}
 .food.food-solo{grid-template-columns:minmax(240px,320px);justify-content:center}
 .sandes-hero.sandes-solo{grid-template-columns:1fr}
 .nature{justify-content:flex-start}
-
+.g-wide{grid-column:span 2}
