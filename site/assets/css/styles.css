@@ -82,6 +82,13 @@ svg{width:1em;height:1em;flex:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,89,.6)}70%{box-shadow:0 0 0 10px rgba(255,122,89,0)}100%{box-shadow:0 0 0 0 rgba(255,122,89,0)}}
 .vsl h1{font-size:clamp(2.05rem,4.6vw,3.7rem);line-height:.98;margin:16px 0 10px;color:#fff}
 .vsl h1 em{font-style:normal;color:var(--teal)}
+.vsl-call{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.03em;text-align:center;color:var(--coral);font-size:clamp(1.25rem,2.6vw,1.9rem);line-height:1.05;margin:0 auto 14px;max-width:900px;text-shadow:0 2px 18px rgba(255,122,89,.35)}
+.scroll-hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:#fff;background:rgba(6,27,38,.35);opacity:.55;transition:opacity .35s var(--ease);animation:hint-bob 1.8s ease-in-out infinite}
+.scroll-hint svg{width:22px;height:22px}
+.scroll-hint:hover{opacity:.9}
+.scroll-hint.is-gone{opacity:0;pointer-events:none}
+@keyframes hint-bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
+@media (prefers-reduced-motion:reduce){.scroll-hint{animation:none}}
 .vsl-sub{color:var(--on-night-muted);font-size:clamp(.98rem,1.3vw,1.08rem);margin:0 auto 20px;max-width:60ch}
 
 .frame{position:relative;max-width:var(--stage);margin:0 auto;aspect-ratio:16/9;border-radius:var(--r-media);overflow:hidden;background:#000;box-shadow:0 40px 100px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.1)}

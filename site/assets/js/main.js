@@ -428,3 +428,12 @@ const CONFIG = {
     if (d.open) faq.forEach(o => { if (o !== d) o.open = false; });
   }));
 })();
+
+/* ---------- Setinha "role para baixo": some depois que a pessoa começa a rolar ---------- */
+(function () {
+  const hint = document.querySelector(".scroll-hint");
+  if (!hint) return;
+  const upd = () => hint.classList.toggle("is-gone", window.scrollY > 120);
+  window.addEventListener("scroll", upd, { passive: true });
+  upd();
+})();
