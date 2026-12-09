@@ -122,7 +122,16 @@ const CONFIG = {
     try { localStorage.setItem("ab_rr", i); } catch (e) {}
     return `https://wa.me/${lista[i].whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
   }
+  const cookie = (n) => (document.cookie.match("(^|; )" + n + "=([^;]*)") || [])[2] || "";
   function irWhatsapp(dados, aoAbrir) {
+    // Pixel (navegador) + API de Conversões (servidor) com o mesmo event_id: a Meta conta uma vez só
+    const evento = dados.funil ? "Lead" : "Contact";
+    const eventId = evento.toLowerCase() + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    try { if (window.fbq) window.fbq("track", evento, {}, { eventID: eventId }); } catch (err) {}
+    let fbc = cookie("_fbc");
+    const fbclid = new URLSearchParams(location.search).get("fbclid");
+    if (!fbc && fbclid) fbc = "fb.1." + Date.now() + "." + fbclid;
+    dados = Object.assign({ evento, event_id: eventId, fbp: cookie("_fbp"), fbc, url: location.href.slice(0, 500) }, dados);
     const janela = window.open("about:blank", "_blank");  // abre já no clique (evita bloqueio de pop-up)
     const ir = (url) => { if (janela && !janela.closed) janela.location.href = url; else location.href = url; if (aoAbrir) aoAbrir(url); };
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
@@ -139,7 +148,6 @@ const CONFIG = {
     a.setAttribute("rel", "noopener");
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      try { if (window.fbq) window.fbq("track", "Contact"); } catch (err) {}
       irWhatsapp({ botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" });
     });
   });
@@ -350,7 +358,6 @@ const CONFIG = {
         session_id: tracking.session_id, user_agent: (navigator.userAgent || "").slice(0, 255),
       }, utmFields()), { keepalive: true });
       trackEvent("form_submit", funnel);
-      metaLead();
 
       // confirmação dentro do diálogo (o link final vem do rodízio do painel)
       irWhatsapp({ botao: funnel === "internar" ? "Quero internar agora" : "Quero tirar dúvidas", funil: funnel, nome, telefone: tel, mensagem: texto },
