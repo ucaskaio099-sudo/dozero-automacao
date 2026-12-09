@@ -11,7 +11,7 @@ const CONFIG = {
   // Painel de atendimento: cada clique vira um ticket e o painel escolhe o próximo número (rodízio).
   painelLead:      "https://painel-tickets-production.up.railway.app/api/lead",
   numerosWhatsapp: [
-    { whatsapp: "5521959227818", exibicao: "(21) 95922-7818" },
+    // { whatsapp: "5521959227818", exibicao: "(21) 95922-7818" },  // pausado: só o 7217 por enquanto
     { whatsapp: "5521959227217", exibicao: "(21) 95922-7217" },
   ],
   email:           "contato@acolhimentobrasil.com.br",
