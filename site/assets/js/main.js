@@ -6,9 +6,12 @@
    Depois de editar este bloco, TODO o site (botões de WhatsApp,
    telefone, e-mail, Instagram e o vídeo) é atualizado de uma vez. */
 const CONFIG = {
-  whatsapp:        "5500000000000",        // só números: 55 + DDD + número. Ex.: 5511999999999
-  telefoneExibicao:"(00) 0 0000-0000",     // como o telefone aparece na tela
-  telefoneLink:    "+5500000000000",       // para o botão "ligar": +55 + DDD + número
+  // Números do atendimento. Cada visitante cai, de forma aleatória, num deles
+  // (e fica no mesmo número durante a visita). Para incluir outro, adicione na lista.
+  numerosWhatsapp: [
+    { whatsapp: "5521959227818", exibicao: "(21) 95922-7818" },
+    { whatsapp: "5521959227217", exibicao: "(21) 95922-7217" },
+  ],
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
 
@@ -26,6 +29,18 @@ const CONFIG = {
   // (opcional) ID do Pixel do Meta. Vazio = não carrega o pixel.
   metaPixelId:       "",
 };
+(function sortearNumero() {
+  const lista = CONFIG.numerosWhatsapp;
+  let i = parseInt(sessionStorage.getItem("ab_num"), 10);
+  if (!(i >= 0 && i < lista.length)) {
+    i = Math.floor(Math.random() * lista.length);
+    try { sessionStorage.setItem("ab_num", i); } catch (e) {}
+  }
+  CONFIG.whatsapp = lista[i].whatsapp;
+  CONFIG.telefoneExibicao = lista[i].exibicao;
+  CONFIG.telefoneLink = "+" + lista[i].whatsapp;
+})();
+
 /* ▲▲▲ FIM DOS DADOS A TROCAR ▲▲▲ */
 
 (function () {
