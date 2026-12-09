@@ -8,6 +8,8 @@
 const CONFIG = {
   // Números do atendimento. Cada visitante cai, de forma aleatória, num deles
   // (e fica no mesmo número durante a visita). Para incluir outro, adicione na lista.
+  // Painel de atendimento: cada clique vira um ticket e o painel escolhe o próximo número (rodízio).
+  painelLead:      "https://painel-tickets-production.up.railway.app/api/lead",
   numerosWhatsapp: [
     { whatsapp: "5521959227818", exibicao: "(21) 95922-7818" },
     { whatsapp: "5521959227217", exibicao: "(21) 95922-7217" },
@@ -112,10 +114,33 @@ const CONFIG = {
   const waMsgDefault = "Olá! Gostaria de informações sobre o tratamento na Acolhimento Brasil.";
   const waHref = (msg) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
 
+  // Rodízio: qualquer botão/formulário manda o lead para o painel, que devolve o próximo número da vez.
+  // Se o painel não responder, o site alterna sozinho entre os números.
+  function waReserva(msg) {
+    const lista = CONFIG.numerosWhatsapp;
+    let i = (parseInt(localStorage.getItem("ab_rr") || "-1", 10) + 1) % lista.length;
+    try { localStorage.setItem("ab_rr", i); } catch (e) {}
+    return `https://wa.me/${lista[i].whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
+  }
+  function irWhatsapp(dados, aoAbrir) {
+    const janela = window.open("about:blank", "_blank");  // abre já no clique (evita bloqueio de pop-up)
+    const ir = (url) => { if (janela && !janela.closed) janela.location.href = url; else location.href = url; if (aoAbrir) aoAbrir(url); };
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
+    fetch(CONFIG.painelLead, {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, keepalive: true,
+      body: JSON.stringify(Object.assign({ pagina: location.pathname, origem: [utmFields().utm_source, utmFields().utm_campaign, tracking.referrer].filter(Boolean).join(" | ") }, dados)),
+    }).then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(j => ir(j.whatsapp))
+      .catch(() => ir(waReserva(dados.mensagem)))
+      .finally(() => clearTimeout(t));
+  }
   $$(".js-wa").forEach(a => {
     a.setAttribute("href", waHref(a.dataset.waMsg));
-    a.setAttribute("target", "_blank");
     a.setAttribute("rel", "noopener");
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      irWhatsapp({ botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" });
+    });
   });
   $$(".js-tel").forEach(a => a.setAttribute("href", `tel:${CONFIG.telefoneLink}`));
   $$(".js-email").forEach(a => a.setAttribute("href", `mailto:${CONFIG.email}`));
@@ -326,11 +351,9 @@ const CONFIG = {
       trackEvent("form_submit", funnel);
       metaLead();
 
-      const href = waHref(texto);
-      window.open(href, "_blank", "noopener");
-
-      // confirmação dentro do diálogo
-      okLink.setAttribute("href", href); okLink.setAttribute("target", "_blank"); okLink.setAttribute("rel", "noopener");
+      // confirmação dentro do diálogo (o link final vem do rodízio do painel)
+      irWhatsapp({ botao: funnel === "internar" ? "Quero internar agora" : "Quero tirar dúvidas", funil: funnel, nome, telefone: tel, mensagem: texto },
+        (href) => { okLink.setAttribute("href", href); okLink.setAttribute("target", "_blank"); okLink.setAttribute("rel", "noopener"); });
       forms.forEach(x => { x.hidden = true; }); fSwitch.hidden = true; ok.hidden = false;
       fTitle.textContent = "Recebemos o seu contato";
       form.reset();
