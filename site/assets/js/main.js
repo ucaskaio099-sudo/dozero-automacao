@@ -29,7 +29,7 @@ const CONFIG = {
   SUPABASE_URL:      "",
   SUPABASE_ANON_KEY: "",
   // (opcional) ID do Pixel do Meta. Vazio = não carrega o pixel.
-  metaPixelId:       "",
+  metaPixelId:       "1017453770940903",
 };
 (function sortearNumero() {
   const lista = CONFIG.numerosWhatsapp;
@@ -139,6 +139,7 @@ const CONFIG = {
     a.setAttribute("rel", "noopener");
     a.addEventListener("click", (e) => {
       e.preventDefault();
+      try { if (window.fbq) window.fbq("track", "Contact"); } catch (err) {}
       irWhatsapp({ botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" });
     });
   });
