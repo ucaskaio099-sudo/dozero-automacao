@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/img/favicon.svg">
 <link rel="preload" href="assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/unidade/vsl-capa-640.jpg" imagesrcset="assets/img/unidade/vsl-capa-640.jpg 640w, assets/img/unidade/vsl-capa.jpg 1280w" imagesizes="(max-width: 960px) 100vw, 900px">
-<link rel="stylesheet" href="assets/css/styles.css?v=202612111930">
+<link rel="stylesheet" href="assets/css/styles.css?v=202612112030">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -500,6 +500,22 @@
 <a href="#" class="fab js-wa" data-wa-msg="Olá! Encontrei o site da Acolhimento Brasil e gostaria de informações." aria-label="Falar no WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
 
 <!-- ================= FORMULÁRIOS (2 funis) ================= -->
+<dialog class="funil" id="wa-rapido" aria-labelledby="wa-rapido-title">
+  <div class="funil-box">
+    <button class="funil-x" type="button" id="wa-rapido-x" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <p class="funil-kicker"><svg aria-hidden="true"><use href="#i-shield"/></svg>Atendimento 100% sigiloso</p>
+    <h2 class="funil-title" id="wa-rapido-title">Fale com a gente no WhatsApp</h2>
+    <form class="fform is-active" id="form-wa-rapido" novalidate>
+      <div class="f2">
+        <label>Seu nome<input type="text" name="nome" autocomplete="name" placeholder="Como podemos te chamar?"></label>
+        <label>Seu WhatsApp<input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(00) 0 0000-0000" required></label>
+      </div>
+      <button type="submit" class="btn-submit btn-submit-duv"><svg aria-hidden="true"><use href="#i-wa"/></svg>Continuar para o WhatsApp</button>
+      <p class="fnote" style="margin-top:10px;font-size:.85em;opacity:.75">Se a conversa não abrir, nossa equipe chama você nesse número.</p>
+    </form>
+  </div>
+</dialog>
+
 <dialog class="funil" id="funil" aria-labelledby="funil-title">
   <div class="funil-box">
     <button class="funil-x" type="button" id="funil-x" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -572,6 +588,6 @@
 
 <button class="totop" id="totop" type="button" aria-label="Voltar ao topo"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
 
-<script src="assets/js/main.js?v=202612111930" defer></script>
+<script src="assets/js/main.js?v=202612112030" defer></script>
 </body>
 </html>

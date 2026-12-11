@@ -153,9 +153,30 @@ const CONFIG = {
     a.setAttribute("rel", "noopener");
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      irWhatsapp({ botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" });
+      const dados = { botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" };
+      const dlg = $("#wa-rapido");
+      if (!dlg || !dlg.showModal) { irWhatsapp(dados); return; }   // navegador antigo: vai direto
+      waPendente = dados; dlg.showModal();
+      setTimeout(() => { const i = dlg.querySelector("[name=nome]"); if (i) i.focus(); }, 50);
     });
   });
+  // Botão "Falar no WhatsApp": pede o telefone antes (se a pessoa desistir, a Clara chama em 10 min)
+  let waPendente = null;
+  (function () {
+    const dlg = $("#wa-rapido"), f = $("#form-wa-rapido");
+    if (!dlg || !f) return;
+    $("#wa-rapido-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const tel = f.telefone.value.trim(), dig = tel.replace(/\D/g, "");
+      if (dig.length < 10) { f.telefone.setCustomValidity("Digite o WhatsApp com DDD"); f.telefone.reportValidity(); f.telefone.setCustomValidity(""); return; }
+      const nome = f.nome.value.trim().slice(0, 60);
+      irWhatsapp(Object.assign({}, waPendente || { botao: "Falar no WhatsApp" }, { nome, telefone: tel }));
+      trackEvent("form_submit", "whatsapp");
+      dlg.close(); f.reset();
+    });
+  })();
   $$(".js-tel").forEach(a => a.setAttribute("href", `tel:${CONFIG.telefoneLink}`));
   $$(".js-email").forEach(a => a.setAttribute("href", `mailto:${CONFIG.email}`));
   $$(".js-ig").forEach(a => {
