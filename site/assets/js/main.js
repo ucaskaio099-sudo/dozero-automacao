@@ -30,7 +30,7 @@ const CONFIG = {
   SUPABASE_URL:      "",
   SUPABASE_ANON_KEY: "",
   // (opcional) ID do Pixel do Meta. Vazio = não carrega o pixel.
-  metaPixelId:       "1017453770940903",
+  metaPixelId:       "1157143600541392",
 };
 (function sortearNumero() {
   const lista = CONFIG.numerosWhatsapp;
