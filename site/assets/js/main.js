@@ -13,6 +13,7 @@ const CONFIG = {
   numerosWhatsapp: [
     // { whatsapp: "5521959227818", exibicao: "(21) 95922-7818" },  // pausado: só o 7217 por enquanto
     { whatsapp: "5521959227217", exibicao: "(21) 95922-7217" },
+    { whatsapp: "5521992650413", exibicao: "(21) 99265-0413" },
   ],
   email:           "contato@acolhimentobrasil.com.br",
   instagram:       "acolhimentobrasil",    // sem o @
