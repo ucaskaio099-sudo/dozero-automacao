@@ -106,8 +106,7 @@ const CONFIG = {
   if (CONFIG.metaPixelId) {
     !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s) }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
     try {
-      // pixel próprio + pixel antigo (a campanha REABILITAÇÃO ainda otimiza pelo antigo): todo evento vai para os dois
-      [CONFIG.metaPixelId, "1017453770940903"].forEach(id => window.fbq("init", id));
+      window.fbq("init", CONFIG.metaPixelId);
       window.fbq("track", "PageView");
     } catch (e) {}
   }
@@ -130,9 +129,25 @@ const CONFIG = {
   const cookie = (n) => (document.cookie.match("(^|; )" + n + "=([^;]*)") || [])[2] || "";
   function irWhatsapp(dados, aoAbrir) {
     // Pixel (navegador) + API de Conversões (servidor) com o mesmo event_id: a Meta conta uma vez só
-    const evento = dados.funil ? "Lead" : "Contact";
+    // O conjunto da campanha otimiza por "Contact": só "Quero internar agora" dispara Contact (o público que fecha).
+    // Dúvidas e o botão simples disparam "Lead" (contam como lead, mas a Meta não busca mais gente igual).
+    const internar = dados.funil === "internar";
+    const evento = internar ? "Contact" : "Lead";
+    const intencao = internar ? "internar" : (dados.funil || "whatsapp");
     const eventId = evento.toLowerCase() + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
-    try { if (window.fbq) window.fbq("track", evento, {}, { eventID: eventId }); } catch (err) {}
+    try {
+      if (window.fbq) {
+        // correspondência avançada: a Meta reconhece melhor quem converteu (o pixel criptografa antes de enviar)
+        const d = String(dados.telefone || "").replace(/\D/g, "");
+        const am = {};
+        if (d.length >= 10) am.ph = d.startsWith("55") ? d : "55" + d;
+        if (dados.nome) { const p = dados.nome.trim().toLowerCase().split(/\s+/); am.fn = p[0]; if (p.length > 1) am.ln = p[p.length - 1]; }
+        if (Object.keys(am).length) { am.country = "br"; window.fbq("init", CONFIG.metaPixelId, am); }
+        window.fbq("track", evento, { content_category: intencao, content_name: dados.botao || "" }, { eventID: eventId });
+        if (internar) window.fbq("trackCustom", "QueroInternar", { content_category: "internar" }, { eventID: "qi-" + eventId });
+      }
+    } catch (err) {}
+    dados.intencao = intencao;
     let fbc = cookie("_fbc");
     const fbclid = new URLSearchParams(location.search).get("fbclid");
     if (!fbc && fbclid) fbc = "fb.1." + Date.now() + "." + fbclid;
