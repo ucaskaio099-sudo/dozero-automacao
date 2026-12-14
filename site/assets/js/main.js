@@ -277,7 +277,30 @@ const CONFIG = {
     return { kind: "iframe", src: u };
   }
   let msgTimer = null;
+  /* autoplay sem som: a capa já mostra a unidade se mexendo; toque liga o som do início */
+  const semAuto = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+  if (vslUrl && embedFor(vslUrl).kind === "video" && !semAuto) {
+    const v = doc.createElement("video");
+    v.src = vslUrl; v.muted = true; v.autoplay = true; v.playsInline = true; v.loop = true; v.preload = "auto";
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+    const som = doc.createElement("button");
+    som.type = "button"; som.className = "vsl-som"; som.textContent = "🔊 Toque para ouvir";
+    const ligar = () => {
+      v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; v.play();
+      som.remove(); trackEvent("vsl_play");
+    };
+    som.addEventListener("click", ligar);
+    v.addEventListener("click", () => { if (v.muted) ligar(); });
+    v.addEventListener("playing", () => {
+      if (vsl.classList.contains("is-playing")) return;
+      vsl.classList.add("is-playing"); vslBtn.hidden = true; vsl.appendChild(som);
+    }, { once: true });
+    vsl.appendChild(v);
+    const p = v.play(); if (p && p.catch) p.catch(() => v.remove());   /* navegador bloqueou: fica a capa com play */
+    vslBtn.addEventListener("click", () => { if (vsl.contains(v)) { ligar(); } }, { capture: true });
+  }
   vslBtn.addEventListener("click", () => {
+    if (vsl.classList.contains("is-playing")) return;
     if (vslUrl) {
       const e = embedFor(vslUrl);
       let el;
