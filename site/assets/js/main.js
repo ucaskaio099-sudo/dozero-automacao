@@ -170,10 +170,8 @@ const CONFIG = {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const dados = { botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" };
-      const dlg = $("#wa-rapido");
-      if (!dlg || !dlg.showModal) { irWhatsapp(dados); return; }   // navegador antigo: vai direto
-      waPendente = dados; dlg.showModal();
-      setTimeout(() => { const i = dlg.querySelector("[name=nome]"); if (i) i.focus(); }, 50);
+      // nome e WhatsApp já vêm do formulário do anúncio: vai direto pro 7217 com a mensagem pronta
+      irWhatsapp(Object.assign(dados, { destino: "5521959227217" }));
     });
   });
   // Botão "Falar no WhatsApp": pede o telefone antes (se a pessoa desistir, a Clara chama em 10 min)
