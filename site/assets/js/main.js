@@ -153,7 +153,8 @@ const CONFIG = {
     if (!fbc && fbclid) fbc = "fb.1." + Date.now() + "." + fbclid;
     dados = Object.assign({ evento, event_id: eventId, fbp: cookie("_fbp"), fbc, url: location.href.slice(0, 500) }, dados);
     const janela = window.open("about:blank", "_blank");  // abre já no clique (evita bloqueio de pop-up)
-    const ir = (url) => { if (janela && !janela.closed) janela.location.href = url; else location.href = url; if (aoAbrir) aoAbrir(url); };
+    const fixo = dados.destino ? `https://wa.me/${dados.destino}?text=${encodeURIComponent(dados.mensagem || waMsgDefault)}` : "";
+    const ir = (url) => { url = fixo || url; if (janela && !janela.closed) janela.location.href = url; else location.href = url; if (aoAbrir) aoAbrir(url); };
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
     fetch(CONFIG.painelLead, {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, keepalive: true,
@@ -374,7 +375,17 @@ const CONFIG = {
     const next = fTabs[(i + (e.key === "ArrowRight" ? 1 : -1) + fTabs.length) % fTabs.length];
     selectFunnel(next.dataset.funnel, true); next.focus();
   });
-  $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => { closeNav(); openFunnel(b.dataset.openFunnel, b); }));
+  // Quem vem do anúncio já preencheu o formulário da Meta: os botões vão direto pro WhatsApp do 7217
+  // com a mensagem pronta, só apertar enviar (sem segundo formulário).
+  const WA_DIRETO = "5521959227217";
+  const MSG_DIRETO = { internar: "Quero internar", duvidas: "Quero tirar dúvidas" };
+  $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => {
+    closeNav();
+    const funil = b.dataset.openFunnel;
+    const botao = (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    irWhatsapp({ funil, botao, mensagem: MSG_DIRETO[funil] || MSG_DIRETO.duvidas, destino: WA_DIRETO });
+    trackEvent("cta_click", funil);
+  }));
 
   forms.forEach(form => {
     form.addEventListener("submit", (e) => {
