@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/img/favicon.svg">
 <link rel="preload" href="assets/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/unidade/vsl-capa-640.jpg" imagesrcset="assets/img/unidade/vsl-capa-640.jpg 640w, assets/img/unidade/vsl-capa.jpg 1280w" imagesizes="(max-width: 960px) 100vw, 900px">
-<link rel="stylesheet" href="assets/css/styles.css?v=202612140400">
+<link rel="stylesheet" href="assets/css/styles.css?v=202612150100">
 <script>document.documentElement.classList.add('js')</script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -519,11 +519,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <h2 class="funil-title" id="wa-rapido-title">Fale com a gente no WhatsApp</h2>
     <form class="fform is-active" id="form-wa-rapido" novalidate>
       <div class="f2">
-        <label>Seu nome<input type="text" name="nome" autocomplete="name" placeholder="Como podemos te chamar?"></label>
-        <label>Seu WhatsApp<input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(00) 0 0000-0000" required></label>
+        <label>Seu nome<input type="text" name="nome" autocomplete="name" autocapitalize="words" maxlength="60" placeholder="Como podemos te chamar?" required></label>
+        <label>Seu WhatsApp com DDD<input type="tel" name="telefone" autocomplete="tel-national" inputmode="numeric" maxlength="16" placeholder="(21) 9 9999-9999" required></label>
       </div>
-      <button type="submit" class="btn-submit btn-submit-duv"><svg aria-hidden="true"><use href="#i-wa"/></svg>Continuar para o WhatsApp</button>
-      <p class="fnote" style="margin-top:10px;font-size:.85em;opacity:.75">Se a conversa não abrir, nossa equipe chama você nesse número.</p>
+      <p class="f-err" id="wa-rapido-err" role="alert" hidden></p>
+      <button type="submit" class="btn-submit btn-submit-wa"><svg aria-hidden="true"><use href="#i-wa"/></svg>Falar no WhatsApp</button>
+      <p class="fpriv"><svg aria-hidden="true"><use href="#i-shield"/></svg>Seus dados são usados só para a nossa equipe falar com você, com total sigilo. Se o WhatsApp não abrir, a gente chama você nesse número.</p>
     </form>
   </div>
 </dialog>
@@ -600,6 +601,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <button class="totop" id="totop" type="button" aria-label="Voltar ao topo"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
 
-<script src="assets/js/main.js?v=202612140400" defer></script>
+<script src="assets/js/main.js?v=202612150100" defer></script>
 </body>
 </html>

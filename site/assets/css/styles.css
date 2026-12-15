@@ -345,6 +345,11 @@ h2{font-size:clamp(2.1rem,4.4vw,3.6rem);color:var(--deep)}
 .btn-submit-int:hover{background:var(--action-hover)}
 .btn-submit-duv{background:var(--deep)}
 .btn-submit-duv:hover{background:#083B50}
+.btn-submit-wa{background:#1FA855;min-height:58px}
+.btn-submit-wa:hover{background:#178C46}
+.btn-submit[disabled]{opacity:.7;cursor:wait}
+.fpriv{display:flex;gap:8px;align-items:flex-start;margin:2px 0 0;font-size:.8rem;line-height:1.4;color:var(--muted)}
+.fpriv svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--teal-ink)}
 .f-legal{margin:0;font-size:.78rem;color:var(--muted);line-height:1.5}
 .f-legal abbr{text-decoration:none;font-weight:600}
 .funil-ok{text-align:center;padding:10px 0 4px}

@@ -106,11 +106,12 @@ const CONFIG = {
   if (CONFIG.metaPixelId) {
     !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s) }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
     try {
+      // sem eventos automáticos da Meta: o Lead é disparado só pelo envio da caixinha (evita o Lead duplicado do "ob3_plugin")
+      window.fbq("set", "autoConfig", false, CONFIG.metaPixelId);
       window.fbq("init", CONFIG.metaPixelId);
       window.fbq("track", "PageView");
     } catch (e) {}
   }
-  const metaLead = () => { try { if (window.fbq) window.fbq("track", "Lead"); } catch (e) {} };
 
   trackEvent("pageview");
 
@@ -128,9 +129,9 @@ const CONFIG = {
   }
   const cookie = (n) => (document.cookie.match("(^|; )" + n + "=([^;]*)") || [])[2] || "";
   function irWhatsapp(dados, aoAbrir) {
-    // Pixel (navegador) + API de Conversões (servidor) com o mesmo event_id: a Meta conta uma vez só
-    // O conjunto da campanha otimiza por "Contact": só "Quero internar agora" dispara Contact (o público que fecha).
-    // Dúvidas e o botão simples disparam "Lead" (contam como lead, mas a Meta não busca mais gente igual).
+    // Só é chamado DEPOIS que a pessoa envia nome e WhatsApp na caixinha (nunca no clique do botão).
+    // Pixel (navegador) + API de Conversões (servidor, via painel) com o mesmo event_id: a Meta conta uma vez só.
+    // Todo envio = 1 Lead. "Quero internar" também dispara Contact (o conjunto otimiza por ele) e QueroInternar.
     const internar = dados.funil === "internar";
     const evento = internar ? "Contact" : "Lead";
     const intencao = internar ? "internar" : (dados.funil || "whatsapp");
@@ -143,8 +144,12 @@ const CONFIG = {
         if (d.length >= 10) am.ph = d.startsWith("55") ? d : "55" + d;
         if (dados.nome) { const p = dados.nome.trim().toLowerCase().split(/\s+/); am.fn = p[0]; if (p.length > 1) am.ln = p[p.length - 1]; }
         if (Object.keys(am).length) { am.country = "br"; window.fbq("init", CONFIG.metaPixelId, am); }
-        window.fbq("track", evento, { content_category: intencao, content_name: dados.botao || "" }, { eventID: eventId });
-        if (internar) window.fbq("trackCustom", "QueroInternar", { content_category: "internar" }, { eventID: "qi-" + eventId });
+        const info = { content_category: intencao, content_name: dados.botao || "" };
+        window.fbq("track", evento, info, { eventID: eventId });   // Contact (internar) ou Lead (dúvidas/WhatsApp)
+        if (internar) {
+          window.fbq("track", "Lead", info, { eventID: "lead-" + eventId });
+          window.fbq("trackCustom", "QueroInternar", { content_category: "internar" }, { eventID: "qi-" + eventId });
+        }
       }
     } catch (err) {}
     dados.intencao = intencao;
@@ -170,24 +175,86 @@ const CONFIG = {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const dados = { botao: (a.dataset.waLabel || a.textContent.trim() || a.getAttribute("aria-label") || "WhatsApp").replace(/\s+/g, " ").trim().slice(0, 80), mensagem: a.dataset.waMsg || "" };
-      // nome e WhatsApp já vêm do formulário do anúncio: vai direto pro 7217 com a mensagem pronta
-      irWhatsapp(Object.assign(dados, { destino: "5521959227217" }));
+      abrirCaixinha("whatsapp", dados.botao, a);
     });
   });
-  // Botão "Falar no WhatsApp": pede o telefone antes (se a pessoa desistir, a Clara chama em 10 min)
-  let waPendente = null;
+  /* ---------- Caixinha nome + WhatsApp (antes de abrir o WhatsApp) ----------
+     Todo botão de contato abre esta caixinha. Ao enviar: (1) salva o lead no Railway,
+     (2) abre o WhatsApp do 7217 com a mensagem pronta, (3) dispara os eventos da Meta.
+     Se o salvamento falhar, o lead fica guardado no aparelho e é reenviado na próxima visita. */
+  const WA_DESTINO = "5521959227217";
+  const LEAD_API = "/api/site-lead";
+  const TITULOS = { internar: "Vamos ajudar agora", duvidas: "Tire suas dúvidas com sigilo", whatsapp: "Fale com a gente no WhatsApp" };
+  const msgPronta = (intencao, nome) => intencao === "internar"
+    ? `Olá, meu nome é ${nome}. Quero internar agora e preciso de informações.`
+    : intencao === "duvidas"
+      ? `Olá, meu nome é ${nome}. Quero tirar dúvidas sobre internação.`
+      : `Olá, meu nome é ${nome}. Encontrei o site da Acolhimento Brasil e gostaria de informações.`;
+  const soDigitos = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d; };
+  const telValido = (d) => (d.length === 10 || d.length === 11) && +d.slice(0, 2) >= 11 && (d.length === 10 || d[2] === "9");
+  const mascara = (v) => {
+    const d = soDigitos(v).slice(0, 11);
+    if (d.length <= 2) return d ? "(" + d : "";
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
+  };
+  // fila no aparelho: nenhum lead se perde se a internet ou o servidor falharem
+  const FILA = "ab_leads_pend";
+  const lerFila = () => { try { return JSON.parse(localStorage.getItem(FILA) || "[]"); } catch (e) { return []; } };
+  const gravarFila = (l) => { try { localStorage.setItem(FILA, JSON.stringify(l.slice(-20))); } catch (e) {} };
+  function enviarLead(lead) {
+    return fetch(LEAD_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true })
+      .then(r => { if (r.ok || r.status === 400) gravarFila(lerFila().filter(x => x.id !== lead.id)); else throw r.status; })
+      .catch(() => {});
+  }
+  lerFila().forEach(enviarLead);   // reenvia o que ficou pendente
+
+  let caixinha = null;
+  function abrirCaixinha(intencao, botao, trigger) {
+    closeNav();
+    const dlg = $("#wa-rapido");
+    caixinha = { intencao, botao, trigger: trigger || doc.activeElement };
+    if (!dlg || typeof dlg.showModal !== "function") {   // navegador muito antigo: não perde o contato
+      location.href = `https://wa.me/${WA_DESTINO}?text=${encodeURIComponent(msgPronta(intencao, "").replace("Olá, meu nome é . ", "Olá! "))}`;
+      return;
+    }
+    $("#wa-rapido-title").textContent = TITULOS[intencao] || TITULOS.whatsapp;
+    $("#wa-rapido-err").hidden = true;
+    dlg.showModal();
+    trackEvent("cta_click", intencao);
+    if (window.matchMedia("(pointer: fine)").matches) setTimeout(() => { const i = dlg.querySelector("[name=nome]"); if (i) i.focus(); }, 50);
+  }
   (function () {
-    const dlg = $("#wa-rapido"), f = $("#form-wa-rapido");
+    const dlg = $("#wa-rapido"), f = $("#form-wa-rapido"), err = $("#wa-rapido-err");
     if (!dlg || !f) return;
     $("#wa-rapido-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => { const t = caixinha && caixinha.trigger; if (t && t.isConnected && t.focus) t.focus({ preventScroll: true }); });
+    f.telefone.addEventListener("input", () => { f.telefone.value = mascara(f.telefone.value); });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
-      const tel = f.telefone.value.trim(), dig = tel.replace(/\D/g, "");
-      if (dig.length < 10) { f.telefone.setCustomValidity("Digite o WhatsApp com DDD"); f.telefone.reportValidity(); f.telefone.setCustomValidity(""); return; }
-      const nome = f.nome.value.trim().slice(0, 60);
-      irWhatsapp(Object.assign({}, waPendente || { botao: "Falar no WhatsApp" }, { nome, telefone: tel }));
-      trackEvent("form_submit", "whatsapp");
+      const nome = f.nome.value.replace(/\s+/g, " ").trim().slice(0, 60);
+      const dig = soDigitos(f.telefone.value);
+      [f.nome, f.telefone].forEach(i => i.removeAttribute("aria-invalid"));
+      const ruim = nome.length < 2 ? f.nome : !telValido(dig) ? f.telefone : null;
+      if (ruim) {
+        ruim.setAttribute("aria-invalid", "true");
+        err.textContent = ruim === f.nome ? "Escreva seu nome para continuarmos." : "Confira o WhatsApp com DDD (ex.: 21 9 9999-9999).";
+        err.hidden = false; ruim.focus(); return;
+      }
+      const c = caixinha || { intencao: "whatsapp", botao: "Falar no WhatsApp" };
+      const telefone = mascara(dig);
+      const lead = Object.assign({
+        id: (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+        nome, whatsapp: telefone, intencao: c.intencao, botao: c.botao,
+        fbclid: tracking.fbclid || null, referrer: tracking.referrer, pagina: location.href.slice(0, 500),
+        user_agent: (navigator.userAgent || "").slice(0, 255),
+      }, utmFields());
+      gravarFila(lerFila().concat(lead));   // primeiro guarda no aparelho, depois envia
+      enviarLead(lead);
+      irWhatsapp({ funil: c.intencao, botao: c.botao, nome, telefone, mensagem: msgPronta(c.intencao, nome), destino: WA_DESTINO });
+      trackEvent("form_submit", c.intencao);
       dlg.close(); f.reset();
     });
   })();
@@ -373,16 +440,10 @@ const CONFIG = {
     const next = fTabs[(i + (e.key === "ArrowRight" ? 1 : -1) + fTabs.length) % fTabs.length];
     selectFunnel(next.dataset.funnel, true); next.focus();
   });
-  // Quem vem do anúncio já preencheu o formulário da Meta: os botões vão direto pro WhatsApp do 7217
-  // com a mensagem pronta, só apertar enviar (sem segundo formulário).
-  const WA_DIRETO = "5521959227217";
-  const MSG_DIRETO = { internar: "Quero internar", duvidas: "Quero tirar dúvidas" };
+  // "Quero internar" e "Quero tirar dúvidas": abrem a caixinha de nome + WhatsApp (nada de evento no clique)
   $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => {
-    closeNav();
-    const funil = b.dataset.openFunnel;
-    const botao = (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
-    irWhatsapp({ funil, botao, mensagem: MSG_DIRETO[funil] || MSG_DIRETO.duvidas, destino: WA_DIRETO });
-    trackEvent("cta_click", funil);
+    const funil = b.dataset.openFunnel === "internar" ? "internar" : "duvidas";
+    abrirCaixinha(funil, (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80), b);
   }));
 
   forms.forEach(form => {
