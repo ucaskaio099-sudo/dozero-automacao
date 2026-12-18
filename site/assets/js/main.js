@@ -185,11 +185,16 @@ const CONFIG = {
   const WA_DESTINO = "5521959227217";
   const LEAD_API = "/api/site-lead";
   const TITULOS = { internar: "Vamos ajudar agora", duvidas: "Tire suas dúvidas com sigilo", whatsapp: "Fale com a gente no WhatsApp" };
-  const msgPronta = (intencao, nome) => intencao === "internar"
+  // marca discreta de origem na 1a mensagem: o atendimento vê de qual campanha/origem o lead nasceu (site x formulário)
+  const origemTag = () => {
+    const o = tracking.utm_campaign || tracking.utm_content || tracking.utm_source;
+    return o ? `\n\nOrigem: ${String(o).replace(/[\n\r]+/g, " ").slice(0, 40)}` : "";
+  };
+  const msgPronta = (intencao, nome) => (intencao === "internar"
     ? `Olá, meu nome é ${nome}. Quero internar agora e preciso de informações.`
     : intencao === "duvidas"
       ? `Olá, meu nome é ${nome}. Quero tirar dúvidas sobre internação.`
-      : `Olá, meu nome é ${nome}. Encontrei o site da Acolhimento Brasil e gostaria de informações.`;
+      : `Olá, meu nome é ${nome}. Encontrei o site da Acolhimento Brasil e gostaria de informações.`) + origemTag();
   const soDigitos = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d; };
   const telValido = (d) => (d.length === 10 || d.length === 11) && +d.slice(0, 2) >= 11 && (d.length === 10 || d[2] === "9");
   const mascara = (v) => {
