@@ -31,7 +31,7 @@ BRT = timezone(timedelta(hours=-3))
 
 CAMPOS = ["id", "criado_em", "nome", "whatsapp", "intencao", "botao",
           "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
-          "fbclid", "referrer", "pagina", "user_agent"]
+          "fbclid", "referrer", "pagina", "user_agent", "quem", "plano"]
 INTENCOES = {"internar", "duvidas", "whatsapp"}
 _lock = threading.Lock()
 
@@ -56,6 +56,8 @@ def iniciar_banco():
             nome TEXT NOT NULL, whatsapp TEXT NOT NULL, intencao TEXT NOT NULL, botao TEXT,
             utm_source TEXT, utm_medium TEXT, utm_campaign TEXT, utm_content TEXT, utm_term TEXT,
             fbclid TEXT, referrer TEXT, pagina TEXT, user_agent TEXT)""")
+        c.run("ALTER TABLE site_leads ADD COLUMN IF NOT EXISTS quem TEXT")
+        c.run("ALTER TABLE site_leads ADD COLUMN IF NOT EXISTS plano TEXT")
     finally:
         c.close()
 
@@ -108,6 +110,7 @@ def avisar(lead):
     tipo = {"internar": "🔴 QUER INTERNAR AGORA", "duvidas": "💬 Quer tirar dúvidas"}.get(lead["intencao"], "WhatsApp")
     dig = re.sub(r"\D", "", lead["whatsapp"])
     texto = (f"Lead novo no site\n{tipo}\n\nNome: {lead['nome']}\nWhatsApp: {lead['whatsapp']}\n"
+             f"Para quem: {lead.get('quem') or '-'}\nPlano: {lead.get('plano') or '-'}\n"
              f"Chamar: https://wa.me/55{dig}\nCampanha: {lead.get('utm_campaign') or '-'}")
     try:
         req = urllib.request.Request(
@@ -197,8 +200,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, "﻿" + buf.getvalue(), "text/csv; charset=utf-8",
                               {"Content-Disposition": 'attachment; filename="leads-site.csv"'})
         chave = html.escape(urllib.parse.quote(q["chave"][0]))
-        cols = ["criado_em", "nome", "whatsapp", "intencao", "utm_campaign", "utm_content", "utm_source"]
-        tit = {"criado_em": "Data/hora", "nome": "Nome", "whatsapp": "WhatsApp", "intencao": "Intenção",
+        cols = ["criado_em", "nome", "whatsapp", "intencao", "quem", "plano", "utm_campaign", "utm_content", "utm_source"]
+        tit = {"criado_em": "Data/hora", "nome": "Nome", "whatsapp": "WhatsApp", "intencao": "Intenção", "quem": "Para quem", "plano": "Plano",
                "utm_campaign": "Campanha", "utm_content": "Anúncio", "utm_source": "Origem"}
         def cel(r, k):
             v = html.escape(str(r.get(k) or ""))

@@ -119,19 +119,12 @@ const CONFIG = {
   const waMsgDefault = "Olá! Gostaria de informações sobre o tratamento na Acolhimento Brasil.";
   const waHref = (msg) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
 
-  // Rodízio: qualquer botão/formulário manda o lead para o painel, que devolve o próximo número da vez.
-  // Se o painel não responder, o site alterna sozinho entre os números.
-  function waReserva(msg) {
-    const lista = CONFIG.numerosWhatsapp;
-    let i = (parseInt(localStorage.getItem("ab_rr") || "-1", 10) + 1) % lista.length;
-    try { localStorage.setItem("ab_rr", i); } catch (e) {}
-    return `https://wa.me/${lista[i].whatsapp}?text=${encodeURIComponent(msg || waMsgDefault)}`;
-  }
   const cookie = (n) => (document.cookie.match("(^|; )" + n + "=([^;]*)") || [])[2] || "";
-  function irWhatsapp(dados, aoAbrir) {
-    // Só é chamado DEPOIS que a pessoa envia nome e WhatsApp na caixinha (nunca no clique do botão).
+  function irWhatsapp(dados) {
+    // Só é chamado DEPOIS que a pessoa envia nome e WhatsApp (nunca no clique do botão).
     // Pixel (navegador) + API de Conversões (servidor, via painel) com o mesmo event_id: a Meta conta uma vez só.
     // Todo envio = 1 Lead. "Quero internar" também dispara Contact (o conjunto otimiza por ele) e QueroInternar.
+    // Para quem é e plano NÃO vão para o pixel.
     const internar = dados.funil === "internar";
     const evento = internar ? "Contact" : "Lead";
     const intencao = internar ? "internar" : (dados.funil || "whatsapp");
@@ -141,33 +134,28 @@ const CONFIG = {
         // correspondência avançada: a Meta reconhece melhor quem converteu (o pixel criptografa antes de enviar)
         const d = String(dados.telefone || "").replace(/\D/g, "");
         const am = {};
-        if (d.length >= 10) am.ph = d.startsWith("55") ? d : "55" + d;
+        if (d.length >= 10) am.ph = "55" + d;
         if (dados.nome) { const p = dados.nome.trim().toLowerCase().split(/\s+/); am.fn = p[0]; if (p.length > 1) am.ln = p[p.length - 1]; }
         if (Object.keys(am).length) { am.country = "br"; window.fbq("init", CONFIG.metaPixelId, am); }
         const info = { content_category: intencao, content_name: dados.botao || "" };
-        window.fbq("track", evento, info, { eventID: eventId });   // Contact (internar) ou Lead (dúvidas/WhatsApp)
+        window.fbq("track", evento, info, { eventID: eventId });
         if (internar) {
           window.fbq("track", "Lead", info, { eventID: "lead-" + eventId });
           window.fbq("trackCustom", "QueroInternar", { content_category: "internar" }, { eventID: "qi-" + eventId });
         }
       }
     } catch (err) {}
-    dados.intencao = intencao;
+    const destino = `https://wa.me/${WA_DESTINO}?text=${encodeURIComponent(dados.mensagem)}`;
+    const janela = window.open(destino, "_blank");
     let fbc = cookie("_fbc");
     const fbclid = new URLSearchParams(location.search).get("fbclid");
     if (!fbc && fbclid) fbc = "fb.1." + Date.now() + "." + fbclid;
-    dados = Object.assign({ evento, event_id: eventId, fbp: cookie("_fbp"), fbc, url: location.href.slice(0, 500) }, dados);
-    const janela = window.open("about:blank", "_blank");  // abre já no clique (evita bloqueio de pop-up)
-    const fixo = dados.destino ? `https://wa.me/${dados.destino}?text=${encodeURIComponent(dados.mensagem || waMsgDefault)}` : "";
-    const ir = (url) => { url = fixo || url; if (janela && !janela.closed) janela.location.href = url; else location.href = url; if (aoAbrir) aoAbrir(url); };
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
     fetch(CONFIG.painelLead, {
-      method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, keepalive: true,
-      body: JSON.stringify(Object.assign({ pagina: location.pathname, origem: [utmFields().utm_source, utmFields().utm_campaign, tracking.referrer].filter(Boolean).join(" | ") }, dados)),
-    }).then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(j => ir(j.whatsapp))
-      .catch(() => ir(waReserva(dados.mensagem)))
-      .finally(() => clearTimeout(t));
+      method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify(Object.assign({ evento, event_id: eventId, fbp: cookie("_fbp"), fbc, url: location.href.slice(0, 500), intencao,
+        pagina: location.pathname, origem: [utmFields().utm_source, utmFields().utm_campaign, tracking.referrer].filter(Boolean).join(" | ") }, dados)),
+    }).catch(() => {});
+    if (!janela) location.href = destino;   // navegador bloqueou a aba nova
   }
   $$(".js-wa").forEach(a => {
     a.setAttribute("href", waHref(a.dataset.waMsg));
@@ -190,11 +178,12 @@ const CONFIG = {
     const o = tracking.utm_campaign || tracking.utm_content || tracking.utm_source;
     return o ? `\n\nOrigem: ${String(o).replace(/[\n\r]+/g, " ").slice(0, 40)}` : "";
   };
-  const msgPronta = (intencao, nome) => (intencao === "internar"
+  const msgQualif = (quem, plano) => (quem ? `\nPara quem é: ${quem}` : "") + (plano ? `\nPlano de saúde: ${plano}` : "");
+  const msgPronta = (intencao, nome, extra) => (intencao === "internar"
     ? `Olá, meu nome é ${nome}. Quero internar agora e preciso de informações.`
     : intencao === "duvidas"
       ? `Olá, meu nome é ${nome}. Quero tirar dúvidas sobre internação.`
-      : `Olá, meu nome é ${nome}. Encontrei o site da Acolhimento Brasil e gostaria de informações.`) + origemTag();
+      : `Olá, meu nome é ${nome}. Encontrei o site da Acolhimento Brasil e gostaria de informações.`) + (extra || "") + origemTag();
   const soDigitos = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d; };
   const telValido = (d) => (d.length === 10 || d.length === 11) && +d.slice(0, 2) >= 11 && (d.length === 10 || d[2] === "9");
   const mascara = (v) => {
@@ -227,15 +216,12 @@ const CONFIG = {
     $("#wa-rapido-title").textContent = TITULOS[intencao] || TITULOS.whatsapp;
     $("#wa-rapido-err").hidden = true;
     dlg.showModal();
+    mbarSync();
     trackEvent("cta_click", intencao);
     if (window.matchMedia("(pointer: fine)").matches) setTimeout(() => { const i = dlg.querySelector("[name=nome]"); if (i) i.focus(); }, 50);
   }
-  (function () {
-    const dlg = $("#wa-rapido"), f = $("#form-wa-rapido"), err = $("#wa-rapido-err");
-    if (!dlg || !f) return;
-    $("#wa-rapido-x").addEventListener("click", () => dlg.close());
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener("close", () => { const t = caixinha && caixinha.trigger; if (t && t.isConnected && t.focus) t.focus({ preventScroll: true }); });
+  function ligarForm(f, contexto, aoEnviar) {
+    const err = $(".f-err", f);
     f.telefone.addEventListener("input", () => { f.telefone.value = mascara(f.telefone.value); });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -248,22 +234,43 @@ const CONFIG = {
         err.textContent = ruim === f.nome ? "Escreva seu nome para continuarmos." : "Confira o WhatsApp com DDD (ex.: 21 9 9999-9999).";
         err.hidden = false; ruim.focus(); return;
       }
-      const c = caixinha || { intencao: "whatsapp", botao: "Falar no WhatsApp" };
+      err.hidden = true;
+      const c = contexto(e);
+      const quem = f.quem.value, plano = f.plano.value;
       const telefone = mascara(dig);
       const lead = Object.assign({
         id: (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
-        nome, whatsapp: telefone, intencao: c.intencao, botao: c.botao,
+        nome, whatsapp: telefone, intencao: c.intencao, botao: c.botao, quem, plano,
         fbclid: tracking.fbclid || null, referrer: tracking.referrer, pagina: location.href.slice(0, 500),
         user_agent: (navigator.userAgent || "").slice(0, 255),
       }, utmFields());
       gravarFila(lerFila().concat(lead));   // primeiro guarda no aparelho, depois envia
       enviarLead(lead);
-      irWhatsapp({ funil: c.intencao, botao: c.botao, nome, telefone, mensagem: msgPronta(c.intencao, nome), destino: WA_DESTINO });
+      irWhatsapp({ funil: c.intencao, botao: c.botao, nome, telefone, mensagem: msgPronta(c.intencao, nome, msgQualif(quem, plano)) });
       trackEvent("form_submit", c.intencao);
-      dlg.close(); f.reset();
+      f.reset();
+      if (aoEnviar) aoEnviar();
     });
+  }
+  (function () {
+    const dlg = $("#wa-rapido"), f = $("#form-wa-rapido");
+    if (!dlg || !f) return;
+    $("#wa-rapido-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => { const t = caixinha && caixinha.trigger; mbarSync(); if (t && t.isConnected && t.focus) t.focus({ preventScroll: true }); });
+    ligarForm(f, () => caixinha || { intencao: "whatsapp", botao: "Falar no WhatsApp" }, () => dlg.close());
   })();
-  $$(".js-tel").forEach(a => a.setAttribute("href", `tel:${CONFIG.telefoneLink}`));
+  const formTopo = $("#ctas-top form");
+  if (formTopo) ligarForm(formTopo, (e) => {
+    const duv = e.submitter && e.submitter.value === "duvidas";
+    return { intencao: duv ? "duvidas" : "internar", botao: duv ? "Quero tirar dúvidas (topo)" : "Quero internar (topo)" };
+  });
+  // "Quero internar" e "Quero tirar dúvidas": abrem a caixinha de nome + WhatsApp (nada de evento no clique)
+  $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => {
+    const funil = b.dataset.openFunnel === "internar" ? "internar" : "duvidas";
+    abrirCaixinha(funil, (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80), b);
+  }));
+  $$(".js-tel").forEach(a => a.setAttribute("href", `tel:+${WA_DESTINO}`));
   $$(".js-email").forEach(a => a.setAttribute("href", `mailto:${CONFIG.email}`));
   $$(".js-ig").forEach(a => {
     a.setAttribute("href", `https://instagram.com/${CONFIG.instagram}`);
@@ -332,187 +339,21 @@ const CONFIG = {
     reveals.forEach(el => el.classList.add("in"));
   }
 
-  /* ---------- 4. VSL (vídeo de apresentação) ---------- */
-  const vsl = $("#vsl"), vslBtn = $("#vsl-play"), vslMsg = $("#vsl-msg");
-  const vslUrl = (CONFIG.vslUrl || "").trim();
-  vsl.dataset.format = ["16:9", "9:16", "4:5"].includes(CONFIG.vslFormato) ? CONFIG.vslFormato : "16:9";
-  if (vslUrl) vsl.classList.add("has-video");
-  else vslBtn.setAttribute("aria-label", "Apresentação em vídeo — em breve");
-
-  function embedFor(u) {
-    let m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
-    if (m) return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1` };
-    m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (m) return { kind: "iframe", src: `https://player.vimeo.com/video/${m[1]}?autoplay=1&title=0&byline=0&portrait=0` };
-    if (/\.(mp4|webm)(\?|#|$)/i.test(u)) return { kind: "video", src: u };
-    return { kind: "iframe", src: u };
-  }
-  let msgTimer = null;
-  /* autoplay sem som: a capa já mostra a unidade se mexendo; toque liga o som do início */
-  const semAuto = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
-  if (vslUrl && embedFor(vslUrl).kind === "video" && !semAuto) {
+  /* ---------- 4. Vídeo de apresentação (toca só no clique) ---------- */
+  const vsl = $("#vsl"), vslBtn = $("#vsl-play");
+  if (vsl && vslBtn) vslBtn.addEventListener("click", () => {
     const v = doc.createElement("video");
-    v.src = vslUrl; v.muted = true; v.autoplay = true; v.playsInline = true; v.loop = true; v.preload = "auto";
-    v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
-    const som = doc.createElement("button");
-    som.type = "button"; som.className = "vsl-som"; som.textContent = "🔊 Toque para ouvir";
-    const ligar = () => {
-      v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; v.play();
-      som.remove(); trackEvent("vsl_play");
-    };
-    som.addEventListener("click", ligar);
-    v.addEventListener("click", () => { if (v.muted) ligar(); });
-    v.addEventListener("playing", () => {
-      if (vsl.classList.contains("is-playing")) return;
-      vsl.classList.add("is-playing"); vslBtn.hidden = true; vsl.appendChild(som);
-    }, { once: true });
-    vsl.appendChild(v);
-    const p = v.play(); if (p && p.catch) p.catch(() => v.remove());   /* navegador bloqueou: fica a capa com play */
-    vslBtn.addEventListener("click", () => { if (vsl.contains(v)) { ligar(); } }, { capture: true });
-  }
-  vslBtn.addEventListener("click", () => {
-    if (vsl.classList.contains("is-playing")) return;
-    if (vslUrl) {
-      const e = embedFor(vslUrl);
-      let el;
-      if (e.kind === "video") {
-        el = doc.createElement("video");
-        el.src = e.src; el.controls = true; el.autoplay = true; el.playsInline = true;
-      } else {
-        el = doc.createElement("iframe");
-        el.src = e.src; el.title = "Apresentação Acolhimento Brasil";
-        el.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; el.allowFullscreen = true;
-      }
-      vsl.appendChild(el);
-      vsl.classList.add("is-playing");
-      vslBtn.hidden = true;
-      trackEvent("vsl_play");
-      el.focus();
-      return;
-    }
-    vslMsg.textContent = "O vídeo está sendo finalizado. Enquanto isso, escolha abaixo como prefere começar ↓";
-    vslMsg.classList.add("show");
-    $$("#ctas-top .cta").forEach(b => { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
-    clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => vslMsg.classList.remove("show"), 4500);
-  });
-
-  /* ---------- 5. Formulários dos 2 funis (diálogo) ---------- */
-  const dlg = $("#funil");
-  const fTabs = $$(".fs-tab", dlg), forms = $$(".funnel-form", dlg);
-  const fSwitch = $(".form-switch", dlg), fTitle = $("#funil-title");
-  const ok = $("#funil-ok"), okLink = $("#funil-ok-link");
-  const titles = { internar: "Vamos ajudar agora", duvidas: "Tire suas dúvidas, sem compromisso" };
-  let lastTrigger = null, current = "internar";
-
-  function selectFunnel(name, track) {
-    current = name;
-    fTabs.forEach(t => {
-      const on = t.dataset.funnel === name;
-      t.classList.toggle("is-active", on);
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-    });
-    forms.forEach(f => { const on = f.dataset.funnel === name; f.hidden = !on; f.classList.toggle("is-active", on); });
-    fTitle.textContent = titles[name];
-    if (track) trackEvent("funnel_click", name);
-  }
-  function openFunnel(name, trigger) {
-    lastTrigger = trigger || doc.activeElement;
-    ok.hidden = true; fSwitch.hidden = false;
-    forms.forEach(f => { const er = $(".f-err", f); er.hidden = true; });
-    selectFunnel(name, true);
-    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-    doc.body.style.overflow = "hidden";
-    mbarSync();
-    const first = $(`#form-${name} input[name="nome"]`);
-    if (first && window.matchMedia("(pointer: fine)").matches) first.focus();
-  }
-  function closeFunnel() { if (dlg.open) dlg.close(); }
-  dlg.addEventListener("close", () => {
-    doc.body.style.overflow = "";
-    mbarSync();
-    if (lastTrigger && lastTrigger.isConnected && lastTrigger.focus) lastTrigger.focus();
-  });
-  $("#funil-x").addEventListener("click", closeFunnel);
-  $("#funil-ok-close").addEventListener("click", closeFunnel);
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeFunnel(); });
-  fTabs.forEach(t => t.addEventListener("click", () => selectFunnel(t.dataset.funnel, true)));
-  fSwitch.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    const i = fTabs.findIndex(t => t.dataset.funnel === current);
-    const next = fTabs[(i + (e.key === "ArrowRight" ? 1 : -1) + fTabs.length) % fTabs.length];
-    selectFunnel(next.dataset.funnel, true); next.focus();
-  });
-  // "Quero internar" e "Quero tirar dúvidas": abrem a caixinha de nome + WhatsApp (nada de evento no clique)
-  $$("[data-open-funnel]").forEach(b => b.addEventListener("click", () => {
-    const funil = b.dataset.openFunnel === "internar" ? "internar" : "duvidas";
-    abrirCaixinha(funil, (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80), b);
-  }));
-
-  forms.forEach(form => {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = form.elements, err = $(".f-err", form);
-      const nome = (f.nome.value || "").trim();
-      const tel  = (f.telefone.value || "").trim();
-      const msg  = ((f.mensagem && f.mensagem.value) || "").trim();
-      [f.nome, f.telefone].forEach(i => i.removeAttribute("aria-invalid"));
-      if (!nome || tel.replace(/\D/g, "").length < 10) {
-        const bad = !nome ? f.nome : f.telefone;
-        bad.setAttribute("aria-invalid", "true");
-        err.textContent = !nome ? "Escreva seu nome para continuarmos." : "Confira o WhatsApp com DDD (ex.: 21 9 9999-9999).";
-        err.hidden = false;
-        bad.focus();
-        return;
-      }
-      err.hidden = true;
-      const funnel = form.dataset.funnel;
-      let texto;
-      if (funnel === "internar") {
-        texto =
-          `🔴 [INTERNAÇÃO IMEDIATA] — Acolhimento Brasil\n\n` +
-          `• Nome: ${nome}\n` +
-          `• WhatsApp: ${tel}\n` +
-          `• Quem precisa: ${f.quem.value}\n` +
-          `• Aceita tratamento: ${f.aceita.value}\n` +
-          `• O que usa: ${f.substancia.value}\n` +
-          (msg ? `• Mensagem: ${msg}\n` : "");
-      } else {
-        texto =
-          `💬 [QUERO ENTENDER MELHOR] — Acolhimento Brasil\n\n` +
-          `• Nome: ${nome}\n` +
-          `• WhatsApp: ${tel}\n` +
-          `• Principal dúvida: ${f.duvida.value}\n` +
-          (msg ? `• Mensagem: ${msg}\n` : "");
-      }
-      // grava o lead no painel (com a campanha de origem) ANTES de abrir o WhatsApp
-      const campos = funnel === "internar"
-        ? { quem: f.quem.value, aceita: f.aceita.value, substancia: f.substancia.value }
-        : { duvida: f.duvida.value };
-      sbInsert("leads", Object.assign({
-        funnel, nome, telefone: tel, mensagem: msg || null, campos,
-        referrer: tracking.referrer, landing_path: tracking.landing_path,
-        session_id: tracking.session_id, user_agent: (navigator.userAgent || "").slice(0, 255),
-      }, utmFields()), { keepalive: true });
-      trackEvent("form_submit", funnel);
-
-      // confirmação dentro do diálogo (o link final vem do rodízio do painel)
-      irWhatsapp({ botao: funnel === "internar" ? "Quero internar agora" : "Quero tirar dúvidas", funil: funnel, nome, telefone: tel, mensagem: texto },
-        (href) => { okLink.setAttribute("href", href); okLink.setAttribute("target", "_blank"); okLink.setAttribute("rel", "noopener"); });
-      forms.forEach(x => { x.hidden = true; }); fSwitch.hidden = true; ok.hidden = false;
-      fTitle.textContent = "Recebemos o seu contato";
-      form.reset();
-      $("#funil-ok-close").focus();
-    });
+    v.src = CONFIG.vslUrl; v.controls = true; v.autoplay = true; v.playsInline = true;
+    vsl.appendChild(v); vsl.classList.add("is-playing"); vslBtn.hidden = true;
+    trackEvent("vsl_play"); v.focus();
   });
 
   /* ---------- 6. Barra fixa (celular) ---------- */
-  const mbar = $("#mbar"), topCtas = $("#ctas-top"), finalCtas = $("#ctas-final");
-  let topVisible = true, finalVisible = false;
+  var mbar = $("#mbar"), topCtas = $("#ctas-top"), finalCtas = $("#ctas-final");
+  var topVisible = true, finalVisible = false;
   function mbarSync() {
-    const show = !topVisible && !finalVisible && !dlg.open;
+    const cx = $("#wa-rapido");
+    const show = !topVisible && !finalVisible && !(cx && cx.open);
     mbar.classList.toggle("show", show);
     mbar.setAttribute("aria-hidden", String(!show));
     $$("button", mbar).forEach(b => { b.tabIndex = show ? 0 : -1; });
@@ -612,13 +453,4 @@ const CONFIG = {
   faq.forEach(d => d.addEventListener("toggle", () => {
     if (d.open) faq.forEach(o => { if (o !== d) o.open = false; });
   }));
-})();
-
-/* ---------- Setinha "role para baixo": some depois que a pessoa começa a rolar ---------- */
-(function () {
-  const hint = document.querySelector(".scroll-hint");
-  if (!hint) return;
-  const upd = () => hint.classList.toggle("is-gone", window.scrollY > 120);
-  window.addEventListener("scroll", upd, { passive: true });
-  upd();
 })();
