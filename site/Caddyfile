@@ -17,7 +17,8 @@
 
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=2592000, immutable"
-		header /index.html Cache-Control "public, max-age=300"
+		@paginas path / /index.html /privacidade.html
+		header @paginas Cache-Control "no-cache"
 
 		try_files {path} /index.html
 	}
